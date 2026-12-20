@@ -10,7 +10,7 @@ import {
   TransactionBuilder,
   xdr,
 } from "@stellar/stellar-sdk";
-import { SafeOrbitError } from "./errors.js";
+import { SafeOrbitError } from "./errors";
 
 export interface Chain {
   server: rpc.Server;

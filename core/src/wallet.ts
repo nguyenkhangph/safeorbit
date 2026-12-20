@@ -2,7 +2,7 @@
  * SafeOrbit wallet layout and calls. Shared by scripts/ and web/.
  */
 import { Address, hash, Operation, StrKey, xdr } from "@stellar/stellar-sdk";
-import { RULE } from "./config.js";
+import { RULE } from "./config";
 import {
   addr,
   allowlistParams,
@@ -17,7 +17,7 @@ import {
   u32,
   vec,
   type SignerSpec,
-} from "./scval.js";
+} from "./scval";
 
 export interface PolicyAddresses {
   freeze: string;

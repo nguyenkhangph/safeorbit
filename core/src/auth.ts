@@ -11,7 +11,7 @@
  * are handled exactly as the network expects.
  */
 import { Address, authorizeEntry, hash, Keypair, xdr } from "@stellar/stellar-sdk";
-import { authDigestPreimage, authPayload, type SignerSpec } from "./scval.js";
+import { authDigestPreimage, authPayload, type SignerSpec } from "./scval";
 
 export type SignFn = (digest: Uint8Array) => Uint8Array | Promise<Uint8Array>;
 

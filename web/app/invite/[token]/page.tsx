@@ -1,0 +1,142 @@
+"use client";
+import "@/lib/client/polyfill";
+import { use, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Keypair } from "@stellar/stellar-sdk";
+import { decodeInvite, makePinRecord, usd, USDC_UNIT, type Invite } from "@safeorbit/core";
+import { ErrorBox, PinPad, Spinner, TopBar } from "@/components/ui";
+import { api, CallFailed, type ApiError } from "@/lib/client/api";
+import { device } from "@/lib/client/device";
+
+type Step = "welcome" | "pin" | "duress" | "creating" | "done";
+
+export default function InvitePage({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = use(params);
+  const router = useRouter();
+  const invite = useMemo<{ inv?: Invite; err?: string }>(() => {
+    try {
+      return { inv: decodeInvite(token) };
+    } catch (e) {
+      return { err: (e as Error).message };
+    }
+  }, [token]);
+  const [step, setStep] = useState<Step>("welcome");
+  const [name, setName] = useState("");
+  const [pin, setPin] = useState("");
+  const [error, setError] = useState<ApiError | null>(null);
+  const [took, setTook] = useState<number | null>(null);
+
+  if (invite.err) {
+    return (
+      <>
+        <TopBar />
+        <ErrorBox error={{ title: "This link does not work", detail: invite.err }} />
+      </>
+    );
+  }
+  const inv = invite.inv!;
+
+  const create = async (duressPin: string) => {
+    setStep("creating");
+    setError(null);
+    const t0 = performance.now();
+    try {
+      const pins = await makePinRecord(pin, duressPin);
+      const parent = Keypair.random();
+      const duress = Keypair.random();
+      // The duress key is a freeze-only identity; the server creates it on
+      // testnet (sponsored) so it can authorize `freeze` later.
+      await api("/api/onboard", { kind: "duress", publicKey: duress.publicKey() });
+      const r = await api<{ account: string; createTx: string }>("/api/wallet", {
+        token,
+        parentKey: Buffer.from(parent.rawPublicKey()).toString("hex"),
+        duress: duress.publicKey(),
+        parentName: name || "Mom",
+      });
+      device.setParent({
+        account: r.account,
+        parentSecret: parent.secret(),
+        duressSecret: duress.secret(),
+        pins,
+        parentName: name || "Mom",
+        guardianName: inv.guardianName,
+        guardianPhone: inv.guardianPhone,
+        guardian: inv.guardian,
+        receipts: [{ at: new Date().toISOString(), kind: "contact", name: "Wallet created", hash: r.createTx }],
+      });
+      setTook(Math.round((performance.now() - t0) / 1000));
+      setStep("done");
+    } catch (e) {
+      setError(e instanceof CallFailed ? e.info : { code: null, title: "Could not create the wallet", detail: String(e) });
+      setStep("welcome");
+    }
+  };
+
+  return (
+    <>
+      <TopBar />
+      {step === "welcome" && (
+        <div className="card stack">
+          <h1>{inv.guardianName} made a safe wallet for you</h1>
+          <p>
+            Money can only go to people you trust. Daily limit: <b>{usd(BigInt(Math.round(inv.dailyLimitUsd * 100)) * (USDC_UNIT / 100n))}</b>.
+          </p>
+          <p className="muted small">Trusted: {[`${inv.guardianName} (Guardian)`, ...inv.contacts.map((c) => c.name)].join(", ")}</p>
+          <label className="label" htmlFor="pname">What should we call you?</label>
+          <input id="pname" className="input" placeholder="Mom" value={name} onChange={(e) => setName(e.target.value)} />
+          <ErrorBox error={error} />
+          <button className="btn btn-primary" onClick={() => setStep("pin")}>
+            Set up my wallet
+          </button>
+          <p className="small muted">No passwords to write down. No fees.</p>
+        </div>
+      )}
+      {step === "pin" && (
+        <div className="card stack">
+          <PinPad
+            title="Choose a 4-digit PIN"
+            onDone={(p) => {
+              setPin(p);
+              setStep("duress");
+            }}
+          />
+        </div>
+      )}
+      {step === "duress" && (
+        <div className="card stack">
+          <div className="banner amber small">
+            Now choose a different <b>emergency PIN</b>. If anyone ever forces you to send money, type the emergency PIN
+            instead. The app will look like it is sending, but it quietly locks your wallet and alerts {inv.guardianName}.
+          </div>
+          <PinPad
+            title="Choose your emergency PIN"
+            onDone={(p) => {
+              if (p === pin) {
+                setError({ code: null, title: "Use a different PIN", detail: "The emergency PIN must be different." });
+                return;
+              }
+              create(p);
+            }}
+          />
+          <ErrorBox error={error} />
+        </div>
+      )}
+      {step === "creating" && (
+        <div className="card stack center">
+          <Spinner />
+          <h2>Creating your wallet...</h2>
+          <p className="muted small">This takes a few seconds.</p>
+        </div>
+      )}
+      {step === "done" && (
+        <div className="card stack center">
+          <h1>You are all set ✅</h1>
+          <p className="muted">Ready in {took} seconds.</p>
+          <button className="btn btn-primary" onClick={() => router.replace("/home")}>
+            Open my wallet
+          </button>
+        </div>
+      )}
+    </>
+  );
+}

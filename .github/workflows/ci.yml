@@ -1,0 +1,47 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+          targets: wasm32v1-none
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: contracts
+      - name: fmt
+        run: cargo fmt --manifest-path contracts/Cargo.toml --all -- --check
+      - name: clippy (-D warnings)
+        run: cargo clippy --manifest-path contracts/Cargo.toml --all-targets -- -D warnings
+      - name: test
+        run: cargo test --manifest-path contracts/Cargo.toml
+      - name: install stellar-cli 30.0.1
+        run: |
+          curl -sSL -o stellar.tgz https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz
+          tar xzf stellar.tgz && sudo install -m 755 stellar /usr/local/bin/stellar && stellar --version
+      - name: build wasm
+        run: stellar contract build --manifest-path contracts/Cargo.toml
+
+  typescript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:core
+      - run: pnpm -r typecheck
+      - name: next build
+        run: pnpm build:web
+        env:
+          NEXT_TELEMETRY_DISABLED: 1

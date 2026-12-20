@@ -1,4 +1,4 @@
-import { USDC_UNIT } from "./config.js";
+import { USDC_UNIT } from "./config";
 
 /** 200000000n -> "$20.00" (USDC is shown as US dollars, 1:1). */
 export function usd(units: bigint | number | string): string {

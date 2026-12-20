@@ -3,11 +3,11 @@
  * Server-only: imports the Channels client.
  */
 import { Keypair, xdr } from "@stellar/stellar-sdk";
-import { entryAddress, signClassicEntry, signSmartAccountEntry, type AccountSigner } from "./auth.js";
-import { SafeOrbitError } from "./errors.js";
-import { submitInvoke, type RelayConfig } from "./relay.js";
-import { check, prepare, type Chain } from "./rpc.js";
-import type { Call } from "./wallet.js";
+import { entryAddress, signClassicEntry, signSmartAccountEntry, type AccountSigner } from "./auth";
+import { SafeOrbitError } from "./errors";
+import { submitInvoke, type RelayConfig } from "./relay";
+import { check, prepare, type Chain } from "./rpc";
+import type { Call } from "./wallet";
 
 export interface Signing {
   smartAccount?: { account: string; ruleId: number; signers: AccountSigner[] };

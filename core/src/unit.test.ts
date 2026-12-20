@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { usd, parseUsd, receiptLine } from "./format.js";
-import { contractErrorCode, SafeOrbitError } from "./errors.js";
-import { encodeInvite, decodeInvite, type Invite } from "./invite.js";
-import { makePinRecord, checkPin } from "./pin.js";
-import { safetyLight, ledgersFor } from "./index.js";
+import { usd, parseUsd, receiptLine } from "./format";
+import { contractErrorCode, SafeOrbitError } from "./errors";
+import { encodeInvite, decodeInvite, type Invite } from "./invite";
+import { makePinRecord, checkPin } from "./pin";
+import { safetyLight, ledgersFor } from "./index";
 
 test("USD formatting", () => {
   assert.equal(usd(200_000_000n), "$20.00");

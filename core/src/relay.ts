@@ -24,8 +24,8 @@ import {
   PluginExecutionError,
   PluginTransportError,
 } from "@openzeppelin/relayer-plugin-channels";
-import { SafeOrbitError } from "./errors.js";
-import type { Chain } from "./rpc.js";
+import { SafeOrbitError } from "./errors";
+import type { Chain } from "./rpc";
 
 export interface RelayConfig {
   chain: Chain;

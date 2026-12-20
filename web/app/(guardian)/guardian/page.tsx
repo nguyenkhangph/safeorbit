@@ -1,7 +1,7 @@
 "use client";
 import "@/lib/client/polyfill";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import { calls, encodeInvite, shortAddress, usd, type Invite } from "@safeorbit/core";
 import { ErrorBox, Spinner, TopBar } from "@/components/ui";
@@ -97,7 +97,7 @@ function Setup({ onDone }: { onDone: (g: GuardianDevice) => void }) {
 }
 
 function Dashboard({ g }: { g: GuardianDevice }) {
-  const me = Keypair.fromSecret(g.secret);
+  const me = useMemo(() => Keypair.fromSecret(g.secret), [g.secret]);
   const [wallets, setWallets] = useState<WalletSummary[]>([]);
   const [approvals, setApprovals] = useState<Approval[]>([]);
   const [alerts, setAlerts] = useState<Alert[]>([]);
@@ -106,13 +106,14 @@ function Dashboard({ g }: { g: GuardianDevice }) {
   const [last, setLast] = useState<{ label: string; hash: string } | null>(null);
 
   const refresh = useCallback(async () => {
-    const [ap, al] = await Promise.all([
+    const [ap, al, mine] = await Promise.all([
       api<Approval[]>(`/api/approvals?guardian=${me.publicKey()}`),
       api<Alert[]>(`/api/alerts?guardian=${me.publicKey()}`),
+      api<string[]>(`/api/wallets?guardian=${me.publicKey()}`),
     ]);
     setApprovals(ap.filter((a) => a.status === "pending"));
     setAlerts(al.filter((a) => !a.acknowledged));
-    const ids = [...new Set([...ap.map((a) => a.wallet), ...al.map((a) => a.wallet), ...knownWallets()])];
+    const ids = [...new Set([...mine, ...ap.map((a) => a.wallet), ...al.map((a) => a.wallet)])];
     const ws = await Promise.all(ids.map((id) => api<WalletSummary>(`/api/wallet/${id}`).catch(() => null)));
     setWallets(ws.filter(Boolean) as WalletSummary[]);
   }, [me]);
@@ -212,14 +213,6 @@ function Dashboard({ g }: { g: GuardianDevice }) {
       <InviteForm g={g} me={me} />
     </>
   );
-}
-
-function knownWallets(): string[] {
-  try {
-    return JSON.parse(localStorage.getItem("safeorbit.guardian.wallets") ?? "[]");
-  } catch {
-    return [];
-  }
 }
 
 function InviteForm({ g, me }: { g: GuardianDevice; me: Keypair }) {

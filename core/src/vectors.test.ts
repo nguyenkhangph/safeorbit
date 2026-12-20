@@ -6,9 +6,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Address, hash, Keypair, xdr } from "@stellar/stellar-sdk";
-import { signSmartAccountEntry, ed25519Signer } from "./auth.js";
-import { constructorArgs, contractIdFor } from "./wallet.js";
-import * as s from "./scval.js";
+import { signSmartAccountEntry, ed25519Signer } from "./auth";
+import { constructorArgs, contractIdFor } from "./wallet";
+import * as s from "./scval";
 
 const ACCOUNT = "CAAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQC526";
 const VERIFIER = "CABAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAFNSZ";

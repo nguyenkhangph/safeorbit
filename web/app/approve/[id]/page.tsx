@@ -1,0 +1,113 @@
+"use client";
+import "@/lib/client/polyfill";
+import Link from "next/link";
+import { use, useEffect, useState } from "react";
+import { Keypair } from "@stellar/stellar-sdk";
+import { calls, usd } from "@safeorbit/core";
+import { ErrorBox, Spinner, TopBar } from "@/components/ui";
+import { api, CallFailed, completeCosign, config, explorer, sendCall, type ApiError } from "@/lib/client/api";
+import { device } from "@/lib/client/device";
+
+interface Approval {
+  id: string;
+  wallet: string;
+  guardian: string;
+  kind: "fast_track" | "cosign";
+  payee: string;
+  payeeName: string;
+  amount?: string;
+  cosign?: { func: string; entry: string; validUntil: number; parentSig: string; parentKey: string };
+  status: string;
+  txHash?: string;
+  parentName: string;
+}
+
+/** 1-tap Guardian approval link. */
+export default function Approve({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const [a, setA] = useState<Approval | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [hash, setHash] = useState<string | null>(null);
+  const g = typeof window !== "undefined" ? device.guardian() : null;
+
+  useEffect(() => {
+    api<Approval>(`/api/approvals/${id}`).then(setA).catch((e) => setError(e instanceof CallFailed ? e.info : { code: null, title: "Not found", detail: "" }));
+  }, [id]);
+
+  if (error && !a) return (<><TopBar /><ErrorBox error={error} /></>);
+  if (!a) return <Spinner />;
+  const mine = g && Keypair.fromSecret(g.secret).publicKey() === a.guardian;
+
+  const approve = async () => {
+    if (!g) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const c = await config();
+      const r =
+        a.kind === "fast_track"
+          ? await sendCall(calls.fastTrack(c.contracts.timelock, a.wallet, a.payee), { classic: [g.secret] })
+          : await completeCosign(a.cosign!, a.wallet, g.secret);
+      await api(`/api/approvals/${a.id}`, { status: "approved", txHash: r.hash }, "PATCH");
+      setHash(r.hash);
+    } catch (e) {
+      setError(e instanceof CallFailed ? e.info : { code: null, title: "Failed", detail: String(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const reject = async () => {
+    if (!g) return;
+    setBusy(true);
+    try {
+      const c = await config();
+      if (a.kind === "fast_track") await sendCall(calls.cancel(c.contracts.timelock, a.wallet, a.payee), { classic: [g.secret] });
+      await api(`/api/approvals/${a.id}`, { status: "rejected" }, "PATCH");
+      setHash("rejected");
+    } catch (e) {
+      setError(e instanceof CallFailed ? e.info : { code: null, title: "Failed", detail: String(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <TopBar />
+      <div className="card stack">
+        <h1>{a.kind === "fast_track" ? `${a.parentName} added a new contact` : `${a.parentName} wants to send ${usd(a.amount ?? "0")}`}</h1>
+        <p>
+          {a.kind === "fast_track" ? "New contact: " : "To: "}
+          <b>{a.payeeName}</b>
+        </p>
+        <details>
+          <summary>Address</summary>
+          <div className="mono">{a.payee}</div>
+        </details>
+        {!g && <div className="banner amber small">Open this link on the Guardian&apos;s phone.</div>}
+        {g && !mine && <div className="banner red small">This request is for a different Guardian.</div>}
+        <ErrorBox error={error} />
+        {a.status !== "pending" || hash ? (
+          <div className="banner green">
+            {hash === "rejected" || a.status === "rejected" ? "Rejected." : "Approved."}{" "}
+            {(hash && hash !== "rejected") || a.txHash ? (
+              <a href={explorer((hash !== "rejected" && hash) || a.txHash!)} target="_blank" rel="noreferrer">View on explorer</a>
+            ) : null}
+          </div>
+        ) : (
+          <>
+            <button className="btn btn-green" disabled={!mine || busy} onClick={approve}>
+              {busy ? "Approving..." : "Approve"}
+            </button>
+            <button className="btn btn-ghost" disabled={!mine || busy} onClick={reject}>
+              Reject
+            </button>
+          </>
+        )}
+        <Link href="/guardian" className="small">Guardian dashboard</Link>
+      </div>
+    </>
+  );
+}

@@ -5,7 +5,9 @@
   "description": "SafeOrbit - Your money only orbits people you trust. A Web2-first family smart wallet on Stellar.",
   "license": "MIT",
   "packageManager": "pnpm@10.28.0",
-  "engines": { "node": ">=22.12" },
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "demo": "tsx scripts/demo.ts",
     "deploy": "tsx scripts/deploy.ts",
@@ -21,7 +23,8 @@
     "build:contracts": "cd contracts && stellar contract build",
     "dev": "pnpm --filter web dev",
     "build:web": "pnpm --filter web build",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "web-smoke": "tsx scripts/web-smoke.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
