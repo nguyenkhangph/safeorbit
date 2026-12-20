@@ -59,7 +59,8 @@ export function contractErrorCode(message: string): number | null {
 export class SafeOrbitError extends Error {
   readonly code: number | null;
   readonly raw: string;
-  constructor(raw: string, code = contractErrorCode(raw)) {
+  constructor(raw: string, code: number | null = contractErrorCode(raw)) {
+    code ??= contractErrorCode(raw);
     const known = code !== null ? ERROR_TEXT[code] : undefined;
     super(known ? `${known.title} (${ERROR_NAME[code!] ?? "code"} ${code})` : raw.slice(0, 300));
     this.name = "SafeOrbitError";

@@ -33,7 +33,7 @@ async function instanceWasm(server: rpc.Server, id: string): Promise<string | nu
   const val = data.contractData.val;
   if (val.type !== "scvContractInstance") return "?";
   const exe = val.instance.executable;
-  return exe.type === "contractExecutableWasm" ? Buffer.from(exe.wasmHash as unknown as Uint8Array).toString("hex") : "stellar-asset";
+  return exe.type === "contractExecutableWasm" ? Buffer.from(exe.wasmHash.toXDR()).toString("hex") : "stellar-asset";
 }
 
 async function main() {

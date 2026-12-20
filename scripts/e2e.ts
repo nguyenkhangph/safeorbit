@@ -21,24 +21,34 @@ import { expectRejected, runCall, type Signing } from "@safeorbit/core/flow";
 import { addr } from "@safeorbit/core/scval";
 import { bad, chainAndRelay, log, ok, readKeys, requireDeployments, step, writeDeployments } from "./lib/env.js";
 import { writeDeploymentsMd, type E2EResult } from "./lib/report.js";
+import { createDemoWallet, freshPayee } from "./lib/wallet.js";
 
 async function main() {
   const d = requireDeployments();
   const keys = readKeys();
-  if (!d.demo || !keys.demo) throw new Error("Run `pnpm seed` and `pnpm setup-wallet` first.");
-  const { chain, relay } = await chainAndRelay();
+  if (!keys.demo) throw new Error("Run `pnpm seed` first.");
+  const { chain, relay, feePayer } = await chainAndRelay();
   const { relay: fallbackRelay } = await chainAndRelay({ forceFeePayer: true });
 
-  const account = d.demo.account;
+  // Each run uses a brand-new wallet and a brand-new "Plumber Joe", so the
+  // daily window and the cooling-down state never leak between runs.
+  // Keep deployment txs; replace the wallet/e2e txs of earlier runs.
+  d.txs = d.txs.filter((t) => !t.label.startsWith("e2e:") && !t.label.startsWith("create wallet") && !t.label.startsWith("faucet"));
+  step("Creating a fresh wallet for this run");
+  const fresh = await createDemoWallet(d, chain, relay, feePayer);
+  for (const t of fresh.txs) ok(`${t.label}: ${t.hash}`);
+  d.txs.push(...fresh.txs);
+  d.demo = fresh.demo;
+  const account = fresh.account;
   const usdcId = d.usdc.sac;
   const parent = ed25519Signer(Keypair.fromSecret(keys.demo.parent), d.contracts.ed25519Verifier);
   const guardianKp = Keypair.fromSecret(keys.demo.guardian);
   const guardian = ed25519Signer(guardianKp, d.contracts.ed25519Verifier);
   const duress = Keypair.fromSecret(keys.demo.duress);
-  const electric = d.demo.contacts.find((c) => c.name === "Electric Utility")!.address;
-  const anna = d.demo.contacts.find((c) => c.name.startsWith("Anna"))!.address;
-  const scammer = d.demo.scammer;
-  const plumber = Keypair.fromSecret(keys.demo.plumber ?? Keypair.random().secret()).publicKey();
+  const electric = fresh.demo.contacts.find((c) => c.name === "Electric Utility")!.address;
+  const anna = fresh.demo.contacts.find((c) => c.name.startsWith("Anna"))!.address;
+  const scammer = fresh.demo.scammer;
+  const plumber = (await freshPayee(d, relay)).publicKey();
 
   const asParent = (ruleId: number): Signing => ({ smartAccount: { account, ruleId, signers: [parent] } });
   const result: E2EResult = { at: new Date().toISOString(), scenarios: [] };
@@ -106,7 +116,7 @@ async function main() {
   if (process.argv.includes("--latency")) {
     begin("Latency sample: 10 x $0.10 transfers");
     for (let i = 0; i < 10; i++) {
-      await tx(`latency #${i + 1}: send $0.10 to City Pharmacy`, calls.transfer(usdcId, account, d.demo.contacts[1].address, USDC_UNIT / 10n), asParent(RULE.DAILY));
+      await tx(`latency #${i + 1}: send $0.10 to City Pharmacy`, calls.transfer(usdcId, account, fresh.demo.contacts[1].address, USDC_UNIT / 10n), asParent(RULE.DAILY));
     }
   }
 

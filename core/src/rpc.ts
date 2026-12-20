@@ -22,6 +22,20 @@ export interface Chain {
   simSource: string;
 }
 
+/**
+ * The RPC's top-level error is often just `Error(Auth, InvalidAction)`; the
+ * policy's own contract error is in the diagnostic events. Returns the first
+ * (innermost) contract error code found there.
+ */
+export function codeFromEvents(events: unknown[] | undefined): number | null {
+  for (const e of events ?? []) {
+    const s = JSON.stringify(e, (_k, v) => (typeof v === "bigint" ? v.toString() : v));
+    const m = s.match(/"error":\{"contract":(\d+)\}/);
+    if (m) return Number(m[1]);
+  }
+  return null;
+}
+
 export function makeServer(rpcUrl: string): rpc.Server {
   return new rpc.Server(rpcUrl, { allowHttp: rpcUrl.startsWith("http://") });
 }
@@ -53,7 +67,7 @@ export async function simulateOp(chain: Chain, op: xdr.Operation) {
     .setTimeout(30)
     .build();
   const sim = await chain.server.simulateTransaction(tx);
-  if (rpc.Api.isSimulationError(sim)) throw new SafeOrbitError(sim.error);
+  if (rpc.Api.isSimulationError(sim)) throw new SafeOrbitError(sim.error, codeFromEvents(sim.events));
   return { tx, sim: sim as rpc.Api.SimulateTransactionSuccessResponse };
 }
 
