@@ -14,11 +14,11 @@ export const sym = (s: string) => xdr.ScVal.scvSymbol(s);
 export const u32 = (n: number) => xdr.ScVal.scvU32(n);
 export const i128 = (n: bigint) => nativeToScVal(n, { type: "i128" });
 export const addr = (a: string) => new Address(a).toScVal();
-export const bytes = (b: Uint8Array) => xdr.ScVal.scvBytes(Buffer.from(b));
+export const bytes = (b: Uint8Array) => xdr.ScVal.scvBytes(Buffer.from(b) as Buffer);
 export const vec = (items: xdr.ScVal[]) => xdr.ScVal.scvVec(items);
 export const none = () => xdr.ScVal.scvVoid();
 
-function cmpBytes(a: Buffer, b: Buffer): number {
+function cmpBytes(a: Uint8Array, b: Uint8Array): number {
   const n = Math.min(a.length, b.length);
   for (let i = 0; i < n; i++) if (a[i] !== b[i]) return a[i] - b[i];
   return a.length - b.length;
@@ -62,7 +62,7 @@ export function ruleType(t: RuleTypeSpec): xdr.ScVal {
 export function authDigestPreimage(account: string, signaturePayload: Uint8Array, ruleIds: number[]) {
   return struct({
     account: addr(account),
-    signature_payload: xdr.ScVal.scvBytes(Buffer.from(signaturePayload)),
+    signature_payload: xdr.ScVal.scvBytes(Buffer.from(signaturePayload) as Buffer),
     context_rule_ids: vec(ruleIds.map(u32)),
   });
 }

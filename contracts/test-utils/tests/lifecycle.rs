@@ -111,3 +111,26 @@ fn policy_order_matches_spec() {
     assert_eq!(r3.policies.len(), 1);
     assert_eq!(acct.get_context_rules_count(), 4);
 }
+
+/// The one-transaction constructor and the step-by-step setup (each step
+/// authorized through Rule 0) produce the same wallet.
+#[test]
+fn constructor_and_incremental_setup_match() {
+    let w = World::new();
+    let inc = w.deploy_account_incremental();
+    let a = SafeOrbitAccountClient::new(&w.env, &w.account);
+    let b = SafeOrbitAccountClient::new(&w.env, &inc);
+    assert_eq!(a.get_context_rules_count(), b.get_context_rules_count());
+    for id in 0..4u32 {
+        let (ra, rb) = (a.get_context_rule(&id), b.get_context_rule(&id));
+        assert_eq!(ra.name, rb.name);
+        assert_eq!(ra.context_type, rb.context_type);
+        assert_eq!(ra.signers, rb.signers);
+        assert_eq!(ra.policies, rb.policies);
+    }
+    // Guardian was added to Rule 0 last in both.
+    assert_eq!(
+        a.get_context_rule(&RULE_ADMIN).signers,
+        vec![&w.env, w.parent.signer.clone(), w.guardian.signer.clone()]
+    );
+}

@@ -38,7 +38,7 @@ use stellar_accounts::{
     verifiers::{ed25519, Verifier},
 };
 
-pub use safeorbit_account::{SafeOrbitAccount, SafeOrbitAccountClient};
+pub use safeorbit_account::{RuleInit, SafeOrbitAccount, SafeOrbitAccountClient};
 pub use safeorbit_emergency_freeze::{
     EmergencyFreezePolicy, EmergencyFreezePolicyClient, FreezeParams,
 };
@@ -155,7 +155,7 @@ pub fn code(c: u32) -> Error {
 }
 
 /// (name, target contract, signers, ordered policies with install params)
-type RuleSpec<'a> = (&'a str, Address, Vec<Signer>, std::vec::Vec<(Address, Val)>);
+pub type RuleSpec<'a> = (&'a str, Address, Vec<Signer>, std::vec::Vec<(Address, Val)>);
 
 pub type CheckResult = Result<(), Result<Error, InvokeError>>;
 
@@ -251,7 +251,8 @@ impl World {
         let guardian_payee = Address::generate(&env);
 
         // Rule 0 `admin` is created by the constructor with the Parent only.
-        let account = env.register(SafeOrbitAccount, (vec![&env, parent.signer.clone()],));
+        // Placeholder until the rule specs (which need the policy addresses) are known.
+        let account = Address::generate(&env);
 
         let w = Self {
             env,
@@ -272,18 +273,18 @@ impl World {
             guardian_payee,
             nonce: Cell::new(1),
         };
-        w.setup_rules();
+        let mut w = w;
+        w.account = w.deploy_account();
         StellarAssetClient::new(&w.env, &w.token)
             .mock_all_auths()
             .mint(&w.account, &(1_000 * USDC));
         w
     }
 
-    /// Mirrors scripts/setup-wallet.ts: Rules 1-3 first, Guardian added to
-    /// Rule 0 LAST. Every step is signed by the Parent through Rule 0.
-    fn setup_rules(&self) {
+    /// The SafeOrbit rule layout (spec section 3), Rules 1-3 in order with
+    /// their policies in enforcement order.
+    pub fn rule_specs(&self) -> std::vec::Vec<RuleSpec<'static>> {
         let e = &self.env;
-        let acct = SafeOrbitAccountClient::new(e, &self.account);
         let freeze_params = FreezeParams {
             guardian: self.guardian_addr.clone(),
             owner: self.duress_addr.clone(),
@@ -305,7 +306,7 @@ impl World {
             spending_limit: DAILY_LIMIT,
             period_ledgers: PERIOD_LEDGERS,
         };
-        let rules: [RuleSpec; 3] = [
+        let rules: std::vec::Vec<RuleSpec> = std::vec![
             // Rule 1 daily-spend: Freeze -> Allowlist -> Timelock -> SpendingLimit
             (
                 "daily-spend",
@@ -340,7 +341,52 @@ impl World {
                 std::vec![(self.guard.clone(), ().into_val(e))],
             ),
         ];
-        for (name, target, signers, policies) in rules {
+        rules
+    }
+
+    /// One-transaction wallet creation (what the Zero-Setup Invite does):
+    /// the constructor creates Rule 0 with the Parent, Rules 1-3, then adds
+    /// the Guardian to Rule 0 LAST.
+    fn deploy_account(&self) -> Address {
+        let e = &self.env;
+        let mut rules: Vec<RuleInit> = Vec::new(e);
+        for (name, target, signers, policies) in self.rule_specs() {
+            let mut ps: Vec<(Address, Val)> = Vec::new(e);
+            for p in policies {
+                ps.push_back(p);
+            }
+            rules.push_back((
+                String::from_str(e, name),
+                ContextRuleType::CallContract(target),
+                signers,
+                ps,
+            ));
+        }
+        e.register(
+            SafeOrbitAccount,
+            (
+                vec![e, self.parent.signer.clone()],
+                rules,
+                vec![e, self.guardian.signer.clone()],
+            ),
+        )
+    }
+
+    /// Incremental setup on an account that only has Rule 0 (Parent): the
+    /// path scripts/setup-wallet.ts --incremental takes. Each step is an
+    /// admin call authorized through Rule 0.
+    pub fn deploy_account_incremental(&self) -> Address {
+        let e = &self.env;
+        let account = e.register(
+            SafeOrbitAccount,
+            (
+                vec![e, self.parent.signer.clone()],
+                Vec::<RuleInit>::new(e),
+                Vec::<Signer>::new(e),
+            ),
+        );
+        let acct = SafeOrbitAccountClient::new(e, &account);
+        for (name, target, signers, policies) in self.rule_specs() {
             let mut first: Map<Address, Val> = Map::new(e);
             first.set(policies[0].0.clone(), policies[0].1);
             let rule = self.as_parent_admin(|| {
@@ -356,9 +402,9 @@ impl World {
                 self.as_parent_admin(|| acct.add_policy(&rule.id, policy, params));
             }
         }
-
         // LAST: Guardian joins Rule 0, so from now on admin changes need both.
         self.as_parent_admin(|| acct.add_signer(&RULE_ADMIN, &self.guardian.signer));
+        account
     }
 
     /// Runs a setup call with mocked account auth (setup is exercised for
