@@ -7,8 +7,8 @@ export async function GET(req: Request) {
   const u = new URL(req.url);
   const guardian = u.searchParams.get("guardian");
   const wallet = u.searchParams.get("wallet");
-  if (guardian) return json(store.approvalsOf(guardian));
-  if (wallet) return json(store.approvalsFor(wallet));
+  if (guardian) return json(await store.approvalsOf(guardian));
+  if (wallet) return json(await store.approvalsFor(wallet));
   return json([]);
 }
 
@@ -16,7 +16,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const b = await req.json();
-    const w = store.wallet(b.wallet);
+    const w = await store.wallet(b.wallet);
     if (!w) throw new Error("Unknown wallet");
     if (b.kind !== "fast_track" && b.kind !== "cosign") throw new Error("bad kind");
     const a: Approval = {
@@ -31,8 +31,8 @@ export async function POST(req: Request) {
       createdAt: new Date().toISOString(),
       status: "pending",
     };
-    if (b.payeeName) store.setName(w.account, b.payee, a.payeeName);
-    store.addApproval(a);
+    if (b.payeeName) await store.setName(w.account, b.payee, a.payeeName);
+    await store.addApproval(a);
     return json(a);
   } catch (e) {
     return errorJson(e);

@@ -4,9 +4,9 @@ import { store } from "@/lib/server/store";
 export const dynamic = "force-dynamic";
 
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const a = store.approval((await ctx.params).id);
+  const a = await store.approval((await ctx.params).id);
   if (!a) return json({ error: { title: "Not found" } }, 404);
-  const w = store.wallet(a.wallet);
+  const w = await store.wallet(a.wallet);
   return json({ ...a, parentName: w?.parentName ?? "your parent" });
 }
 
@@ -16,7 +16,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   try {
     const { status, txHash } = await req.json();
     if (!["approved", "rejected"].includes(status)) throw new Error("bad status");
-    store.updateApproval((await ctx.params).id, { status, txHash });
+    await store.updateApproval((await ctx.params).id, { status, txHash });
     return json({ ok: true });
   } catch (e) {
     return errorJson(e);

@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
 import { CHANNELS_URL, makeServer, TESTNET, type Chain, type Deployments } from "@safeorbit/core";
 import type { RelayConfig } from "@safeorbit/core/relay";
+import bundled from "../../../deployments.json";
 
 /** Repo root (web/ is one level down). */
 export const ROOT = resolve(process.cwd(), process.cwd().endsWith("web") ? ".." : ".");
@@ -29,11 +30,15 @@ function keys(): KeyStore {
   return existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {};
 }
 
+/**
+ * Live deployment record. A fresh local deploy (deployments.json on disk) wins;
+ * otherwise the committed file bundled at build time is used (Vercel).
+ */
 export function deployments(): Deployments {
   if (process.env.SAFEORBIT_DEPLOYMENTS_JSON) return JSON.parse(process.env.SAFEORBIT_DEPLOYMENTS_JSON);
   const f = join(ROOT, "deployments.json");
-  if (!existsSync(f)) throw new Error("deployments.json not found: run `pnpm demo` (or `pnpm deploy`) first.");
-  return JSON.parse(readFileSync(f, "utf8"));
+  if (existsSync(f)) return JSON.parse(readFileSync(f, "utf8"));
+  return bundled as unknown as Deployments;
 }
 
 export function feePayer(): Keypair {

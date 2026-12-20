@@ -13,6 +13,7 @@
     "@openzeppelin/relayer-plugin-channels": "0.21.1",
     "@safeorbit/core": "workspace:*",
     "@stellar/stellar-sdk": "17.4.0",
+    "@vercel/blob": "^3.0.0",
     "buffer": "^6.0.3",
     "next": "16.5.3",
     "qrcode": "^1.5.4",

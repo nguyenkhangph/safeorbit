@@ -18,7 +18,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ account: strin
       read<Array<{ payee: string; unlock_ledger: number }>>(c, d.contracts.timelock, "pending", calls.pending(d.contracts.timelock, account).args),
       c.server.getLatestLedger(),
     ]);
-    const rec = store.wallet(account);
+    const rec = await store.wallet(account);
     const pendingSet = new Set(pending.map((p) => p.payee));
     return json({
       account,
@@ -34,7 +34,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ account: strin
         status: pendingSet.has(p) ? "waiting" : "trusted",
         unlockLedger: pending.find((x) => x.payee === p)?.unlock_ledger,
       })),
-      approvals: store.approvalsFor(account).filter((a) => a.status === "pending"),
+      approvals: (await store.approvalsFor(account)).filter((a) => a.status === "pending"),
     });
   } catch (e) {
     return errorJson(e);

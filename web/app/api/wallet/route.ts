@@ -29,7 +29,7 @@ export async function POST(req: Request) {
   try {
     const { token, parentKey, duress, parentName } = await req.json();
     const invite = decodeInvite(token);
-    if (store.inviteUsed(invite.id)) throw new Error("This invite link was already used.");
+    if (await store.inviteUsed(invite.id)) throw new Error("This invite link was already used.");
     if (!/^[0-9a-f]{64}$/.test(parentKey) || !StrKey.isValidEd25519PublicKey(duress)) throw new Error("bad keys");
     const d = deployments();
     const ext = (hex: string) => ({ kind: "External" as const, verifier: d.contracts.ed25519Verifier, publicKey: Buffer.from(hex, "hex") });
@@ -45,7 +45,7 @@ export async function POST(req: Request) {
       payeeDelayLedgers: d.payeeDelayLedgers,
       policies: { ...d.contracts, usdc: d.usdc.sac },
     };
-    store.markInviteUsed(invite.id);
+    await store.markInviteUsed(invite.id);
     const fp = feePayer();
     const salt = randomBytes(32);
     const account = contractIdFor(fp.publicKey(), salt, TESTNET.networkPassphrase);
@@ -59,7 +59,7 @@ export async function POST(req: Request) {
     }
     const names: Record<string, string> = { [invite.guardian]: `${invite.guardianName} (Guardian)` };
     for (const c of contacts) names[c.address] = c.name;
-    store.addWallet({
+    await store.addWallet({
       account,
       guardian: invite.guardian,
       parentName: String(parentName || "Mom").slice(0, 40),

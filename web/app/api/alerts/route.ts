@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   const guardian = new URL(req.url).searchParams.get("guardian");
-  return json(guardian ? store.alertsOf(guardian) : []);
+  return json(guardian ? await store.alertsOf(guardian) : []);
 }
 
 /**
@@ -17,11 +17,11 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const b = await req.json();
-    const w = store.wallet(b.wallet);
+    const w = await store.wallet(b.wallet);
     if (!w) throw new Error("Unknown wallet");
     const tx = await chain().server.getTransaction(b.freezeTx);
     if (tx.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error("freeze tx not confirmed");
-    store.addAlert({
+    await store.addAlert({
       id: newId(),
       wallet: w.account,
       guardian: w.guardian,
@@ -39,6 +39,6 @@ export async function POST(req: Request) {
 
 export async function PATCH(req: Request) {
   const { id } = await req.json();
-  store.ackAlert(id);
+  await store.ackAlert(id);
   return json({ ok: true });
 }

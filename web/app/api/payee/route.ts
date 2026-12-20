@@ -21,7 +21,7 @@ export async function GET(req: Request) {
       read<{ unlock_ledger: number } | null>(c, d.contracts.allowlist, "get_payee", calls.getPayee(d.contracts.allowlist, wallet, address).args),
       c.server.getLatestLedger(),
     ]);
-    return json({ ...safetyLight(entry, latest.sequence), name: store.wallet(wallet)?.names[address] ?? null, ledger: latest.sequence });
+    return json({ ...safetyLight(entry, latest.sequence), name: (await store.wallet(wallet))?.names[address] ?? null, ledger: latest.sequence });
   } catch (e) {
     return errorJson(e);
   }

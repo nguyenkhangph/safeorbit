@@ -12,7 +12,7 @@ const last = new Map<string, number>();
 export async function POST(req: Request) {
   try {
     const { account } = await req.json();
-    if (!store.wallet(account)) throw new Error("Unknown wallet");
+    if (!(await store.wallet(account))) throw new Error("Unknown wallet");
     const d = deployments();
     const iss = issuer();
     if (!d.usdc.selfIssued || !iss) throw new Error("Faucet is only available for SafeOrbit test USDC");
