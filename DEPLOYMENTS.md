@@ -23,7 +23,7 @@ Check everything below with `pnpm verify` (reads the live RPC).
 
 ## Demo wallet
 
-- Smart account: [`CA4O2OYTVJPCZJWJ5J3YYHNJLQOHJTUFZWQJKQEIAJWUXVIMDTUHWNKK`](https://stellar.expert/explorer/testnet/contract/CA4O2OYTVJPCZJWJ5J3YYHNJLQOHJTUFZWQJKQEIAJWUXVIMDTUHWNKK)
+- Smart account: [`CBA7RZ74CNAVMR7Y3PXXVEOCHRHAOCP5J3OPDCMFA2DGPS77KTYIJ5YO`](https://stellar.expert/explorer/testnet/contract/CBA7RZ74CNAVMR7Y3PXXVEOCHRHAOCP5J3OPDCMFA2DGPS77KTYIJ5YO)
 - Trusted contacts: Electric Utility, City Pharmacy, Anna (Guardian)
 
 ## Transactions
@@ -40,73 +40,73 @@ Check everything below with `pnpm verify` (reads the live RPC).
 | deploy timelock policy | [`1c30d3433c...`](https://stellar.expert/explorer/testnet/tx/1c30d3433ccc4c67f29f2b58fa60a6822eb4898473d7567ef723c4e74bb411b7) | fee-payer | 5.4 s | 82892 |
 | deploy guard policy | [`eb5523bcdc...`](https://stellar.expert/explorer/testnet/tx/eb5523bcdcabf2d8bed7a7124ff8330008fd5002783e30d92aedf534028ecbe4) | fee-payer | 4.4 s | 82835 |
 | deploy test USDC SAC | [`cfa0f5a5cd...`](https://stellar.expert/explorer/testnet/tx/cfa0f5a5cdb913d6e386a4af3784aeda7aad50cf02c3f488916e8ed0b351c7dc) | fee-payer | 2.3 s | 361739 |
-| create wallet (constructor installs Rules 0-3, Guardian last) | [`ee0615a2ae...`](https://stellar.expert/explorer/testnet/tx/ee0615a2ae5b964b8ca3020dc69f361822f48c4080d8a4b279624233a0f1ed05) | fee-payer | 4.7 s | 22924964 |
-| faucet: mint test USDC to wallet | [`40c9eacb76...`](https://stellar.expert/explorer/testnet/tx/40c9eacb768e1827e31c2246f8f79b97463877f0804a1cf1bbd2a946708db552) | fee-payer | 5.7 s | 730677 |
-| e2e: Send $20.00 to Electric Utility (Rule 1) | [`f83e312809...`](https://stellar.expert/explorer/testnet/tx/f83e3128090a513d91230a40098356bb182a4c09192067b320a6f7e978b72964) | fee-payer | 4.7 s | 1046796 |
-| e2e: Parent adds Plumber Joe via Rule 3 (request_payee) | [`49c3e4444f...`](https://stellar.expert/explorer/testnet/tx/49c3e4444f99f62660d8ce018b68faa0c5ff4ebdac3ade49bb8a42ede815edd2) | fee-payer | 4.6 s | 3013255 |
-| e2e: Guardian fast_track(Plumber Joe) | [`77b94a88c4...`](https://stellar.expert/explorer/testnet/tx/77b94a88c402bcfbfc56ce2b0c393b77194144ac411316eb997bdc71a75d8eef) | fee-payer | 4.6 s | 616296 |
-| e2e: Send $15.00 to Plumber Joe | [`c128e46b8f...`](https://stellar.expert/explorer/testnet/tx/c128e46b8fd64a9eebce960c8636f3b0bc3a1901bcc5f2cfcb51782cd9821251) | fee-payer | 4.7 s | 276019 |
-| e2e: Duress key freezes Rules 1 and 2 | [`90d786c8fb...`](https://stellar.expert/explorer/testnet/tx/90d786c8fb2b0965aa07b4e5d10ba42ba84ddc4d0f54b64ebabcb4c0336065c9) | fee-payer | 5.7 s | 10878 |
-| e2e: Guardian unfreezes | [`00ccb50658...`](https://stellar.expert/explorer/testnet/tx/00ccb5065881796b760358a849aa76d6b0397bb6ba2d8c666e2a5b20ffafde2b) | fee-payer | 3.5 s | 10877 |
-| e2e: Send $60.00 to Anna on Rule 2 (Parent + Guardian) | [`83b274396a...`](https://stellar.expert/explorer/testnet/tx/83b274396a807a5e90dee7bc24c74ec12d1cbeacc93db0488b3317e24e0acce3) | fee-payer | 4.7 s | 383615 |
-| e2e: Send $1.00 to Electric Utility via fee-payer fallback (Channels skipped) | [`be10bc3007...`](https://stellar.expert/explorer/testnet/tx/be10bc30075c9beb0594ecd000605120fb72e7b2b6aeb562ca01ca361a2b0c84) | fee-payer | 5.7 s | 275731 |
-| e2e: latency #1: send $0.10 to City Pharmacy | [`717bc29aca...`](https://stellar.expert/explorer/testnet/tx/717bc29aca44d3929768432b6ccbcf2a2b2febb700e0fabb6b4a9fb06a43306c) | fee-payer | 4.6 s | 275769 |
-| e2e: latency #2: send $0.10 to City Pharmacy | [`bd9f16aed1...`](https://stellar.expert/explorer/testnet/tx/bd9f16aed181bf876114967a6c0d7090061a3b5a744d3b8ef9567534404809a4) | fee-payer | 4.7 s | 275805 |
-| e2e: latency #3: send $0.10 to City Pharmacy | [`832dae8b27...`](https://stellar.expert/explorer/testnet/tx/832dae8b27cb382e13aed6e11a6743de7d8446c0024d57503a0200deb6c37b2d) | fee-payer | 5.7 s | 275843 |
-| e2e: latency #4: send $0.10 to City Pharmacy | [`3e99f2eed9...`](https://stellar.expert/explorer/testnet/tx/3e99f2eed92af63d435ed699153c3d109123c4bc60aa1434c4dd3db68d17d578) | fee-payer | 4.6 s | 275879 |
-| e2e: latency #5: send $0.10 to City Pharmacy | [`86606d9fb3...`](https://stellar.expert/explorer/testnet/tx/86606d9fb337aba0dbddd9d9bace8720521a6c05c280bbc4b81860fbe7cff33b) | fee-payer | 4.6 s | 275918 |
-| e2e: latency #6: send $0.10 to City Pharmacy | [`059ea43d4a...`](https://stellar.expert/explorer/testnet/tx/059ea43d4aaa127aa7db6f515e99abc091bfcc9bc3be3ef5f5b9ae47b949c6d3) | fee-payer | 5.7 s | 275955 |
-| e2e: latency #7: send $0.10 to City Pharmacy | [`af4fddb2d0...`](https://stellar.expert/explorer/testnet/tx/af4fddb2d07e1416b05377c3f06362d49f52fa144beec2948bfb39bed8a88dee) | fee-payer | 4.6 s | 275992 |
-| e2e: latency #8: send $0.10 to City Pharmacy | [`f38b63832c...`](https://stellar.expert/explorer/testnet/tx/f38b63832cd6f4f91434d4f41b5159867a51c7dfaf531c1b2283ce77c378c45f) | fee-payer | 5.3 s | 276029 |
-| e2e: latency #9: send $0.10 to City Pharmacy | [`cf66cc8709...`](https://stellar.expert/explorer/testnet/tx/cf66cc870907508b27c19015a5e8478168e13a212f6980381aeda5924a9e9d95) | fee-payer | 4.6 s | 276066 |
-| e2e: latency #10: send $0.10 to City Pharmacy | [`918659de86...`](https://stellar.expert/explorer/testnet/tx/918659de862023e1a42699935dcfeb924dce55e84b8c76a74591718f9c22f95b) | fee-payer | 4.6 s | 276103 |
+| create wallet (constructor installs Rules 0-3, Guardian last) | [`2c19e6ed23...`](https://stellar.expert/explorer/testnet/tx/2c19e6ed237709fb6205dc8b539189a01868fce954f1e765920213f60497102f) | fee-payer | 3.6 s | 22951517 |
+| faucet: mint test USDC to wallet | [`92c313a79d...`](https://stellar.expert/explorer/testnet/tx/92c313a79d679058b9c4b1e108fde983b1fef302b489ff01ae14deeb8c02cad8) | channels | 7.2 s | 731618 |
+| e2e: Send $20.00 to Electric Utility (Rule 1) | [`0058bc52dd...`](https://stellar.expert/explorer/testnet/tx/0058bc52dd0fa9d768d3689b5f481a5445777a27057a8ed867fe164b58d51462) | channels | 7.0 s | 1048093 |
+| e2e: Parent adds Plumber Joe via Rule 3 (request_payee) | [`6279e465fe...`](https://stellar.expert/explorer/testnet/tx/6279e465fe226b27c33f8d3c137b9b073bb975476c225c9914f375fb8987d323) | channels | 7.0 s | 3016842 |
+| e2e: Guardian fast_track(Plumber Joe) | [`91b820141d...`](https://stellar.expert/explorer/testnet/tx/91b820141dc9fed6869c75541af275c80b91e1f46161cfc8dd2f4909853bda1f) | channels | 6.9 s | 617102 |
+| e2e: Send $15.00 to Plumber Joe | [`b5ca75d449...`](https://stellar.expert/explorer/testnet/tx/b5ca75d4493a992d4d2d60645b64b9e981d3962ff027c0cfcad7da6ee8cf3ad7) | channels | 7.0 s | 276418 |
+| e2e: Duress key freezes Rules 1 and 2 | [`98faf06e02...`](https://stellar.expert/explorer/testnet/tx/98faf06e0231b3f37c8b9a16b4a1c9213cd0b22f18b1c72fda0e312224b596a8) | channels | 7.0 s | 10979 |
+| e2e: Guardian unfreezes | [`4de44e7496...`](https://stellar.expert/explorer/testnet/tx/4de44e74968fc6ec3de52994272d3d5eb591b1bcaca89a5fdbe6a17cc6f4a6b6) | channels | 6.9 s | 10978 |
+| e2e: Send $60.00 to Anna on Rule 2 (Parent + Guardian) | [`8129484c1b...`](https://stellar.expert/explorer/testnet/tx/8129484c1b5bf2e62e2553ed06a3fdc1b9ea42708b2e19a7f7addcf936314a64) | channels | 12.0 s | 384049 |
+| e2e: Send $1.00 to Electric Utility via fee-payer fallback (Channels skipped) | [`00ae9dc0b9...`](https://stellar.expert/explorer/testnet/tx/00ae9dc0b9e72c7d5bb1a06911deacd2e06ee92b9225ecccf9289a2128d33c5e) | fee-payer | 4.7 s | 275964 |
+| e2e: latency #1: send $0.10 to City Pharmacy | [`4683c007be...`](https://stellar.expert/explorer/testnet/tx/4683c007be5f3a437e08bba7fccbe959ddb4f54bf6af83a9bfd132fee95c70b5) | channels | 6.5 s | 276100 |
+| e2e: latency #2: send $0.10 to City Pharmacy | [`42e4cb9a33...`](https://stellar.expert/explorer/testnet/tx/42e4cb9a33dc9c1e407fe209dbf8aaf479349c67a8ad8e9b1c09d5059f35b493) | channels | 7.0 s | 276138 |
+| e2e: latency #3: send $0.10 to City Pharmacy | [`2d246100c4...`](https://stellar.expert/explorer/testnet/tx/2d246100c42633e3be6900d98a2e7490d8e42bd449902799775c29685f8c7f0f) | channels | 7.0 s | 276174 |
+| e2e: latency #4: send $0.10 to City Pharmacy | [`c893c005f9...`](https://stellar.expert/explorer/testnet/tx/c893c005f95fa19ce9f3123d7922472b801f72b7d1d3f774bf99815e7c6fc133) | channels | 7.0 s | 276211 |
+| e2e: latency #5: send $0.10 to City Pharmacy | [`5e88d2ca8b...`](https://stellar.expert/explorer/testnet/tx/5e88d2ca8b1d136a1442d78ef3a410c7a04156e28d864bd3db8d2b16e9baa485) | channels | 12.0 s | 276248 |
+| e2e: latency #6: send $0.10 to City Pharmacy | [`6474d0dc5d...`](https://stellar.expert/explorer/testnet/tx/6474d0dc5d5e1bbae67477e6bc05f1254d17e3505f631dc7574101c9502a514d) | channels | 6.9 s | 276285 |
+| e2e: latency #7: send $0.10 to City Pharmacy | [`e7afca4a9e...`](https://stellar.expert/explorer/testnet/tx/e7afca4a9ec14b9e3db594c60315cfa7b063de7328b9ed7119f0b3a2eb28d75e) | channels | 6.9 s | 276322 |
+| e2e: latency #8: send $0.10 to City Pharmacy | [`7ae663fd75...`](https://stellar.expert/explorer/testnet/tx/7ae663fd7542f1680a72ea3049b64cc4d7419f4e06e8e4143698fca8c60bed41) | channels | 7.0 s | 276359 |
+| e2e: latency #9: send $0.10 to City Pharmacy | [`371dda7004...`](https://stellar.expert/explorer/testnet/tx/371dda70044f05c8af77a36d0a263056f9c14b96e792daea05a034ec3bce5181) | channels | 7.0 s | 276396 |
+| e2e: latency #10: send $0.10 to City Pharmacy | [`bc53751db8...`](https://stellar.expert/explorer/testnet/tx/bc53751db8705a219646fb73f4fc65e29774acb401eaad839c7066c61198b627) | channels | 12.0 s | 276432 |
 
 ## Latency (wallet transactions, end to end incl. simulation)
 
-- n = 18, P50 = 4.6 s, P95 = 5.7 s
+- n = 18, P50 = 7.0 s, P95 = 12.0 s
 
-## E2E run 2026-12-20T16:41:56.986Z
+## E2E run 2026-12-20T16:59:06.942Z
 
 ### 1. Trusted transfer
-- Send $20.00 to Electric Utility (Rule 1): [`f83e312809...`](https://stellar.expert/explorer/testnet/tx/f83e3128090a513d91230a40098356bb182a4c09192067b320a6f7e978b72964) (fee-payer, 4.7 s)
+- Send $20.00 to Electric Utility (Rule 1): [`0058bc52dd...`](https://stellar.expert/explorer/testnet/tx/0058bc52dd0fa9d768d3689b5f481a5445777a27057a8ed867fe164b58d51462) (channels, 7.0 s)
 
 ### 2. Scam attempt blocked
 - Send $50.00 to unknown scammer address: rejected on-chain with `PayeeNotAllowed (5011)`
 - Same scam with Parent + Guardian on Rule 2: rejected on-chain with `PayeeNotAllowed (5011)`
 
 ### 3. New contact must cool down
-- Parent adds Plumber Joe via Rule 3 (request_payee): [`49c3e4444f...`](https://stellar.expert/explorer/testnet/tx/49c3e4444f99f62660d8ce018b68faa0c5ff4ebdac3ade49bb8a42ede815edd2) (fee-payer, 4.6 s)
+- Parent adds Plumber Joe via Rule 3 (request_payee): [`6279e465fe...`](https://stellar.expert/explorer/testnet/tx/6279e465fe226b27c33f8d3c137b9b073bb975476c225c9914f375fb8987d323) (channels, 7.0 s)
 - Send $15.00 to Plumber Joe right away: rejected on-chain with `PayeeCoolingDown (5021)`
 - Parent tries to uninstall the allowlist through Rule 3: rejected on-chain with `FunctionNotAllowed (5031)`
 
 ### 4. Guardian 1-tap approval
-- Guardian fast_track(Plumber Joe): [`77b94a88c4...`](https://stellar.expert/explorer/testnet/tx/77b94a88c402bcfbfc56ce2b0c393b77194144ac411316eb997bdc71a75d8eef) (fee-payer, 4.6 s)
-- Send $15.00 to Plumber Joe: [`c128e46b8f...`](https://stellar.expert/explorer/testnet/tx/c128e46b8fd64a9eebce960c8636f3b0bc3a1901bcc5f2cfcb51782cd9821251) (fee-payer, 4.7 s)
+- Guardian fast_track(Plumber Joe): [`91b820141d...`](https://stellar.expert/explorer/testnet/tx/91b820141dc9fed6869c75541af275c80b91e1f46161cfc8dd2f4909853bda1f) (channels, 6.9 s)
+- Send $15.00 to Plumber Joe: [`b5ca75d449...`](https://stellar.expert/explorer/testnet/tx/b5ca75d4493a992d4d2d60645b64b9e981d3962ff027c0cfcad7da6ee8cf3ad7) (channels, 7.0 s)
 
 ### 5. Duress PIN: silent freeze
-- Duress key freezes Rules 1 and 2: [`90d786c8fb...`](https://stellar.expert/explorer/testnet/tx/90d786c8fb2b0965aa07b4e5d10ba42ba84ddc4d0f54b64ebabcb4c0336065c9) (fee-payer, 5.7 s)
+- Duress key freezes Rules 1 and 2: [`98faf06e02...`](https://stellar.expert/explorer/testnet/tx/98faf06e0231b3f37c8b9a16b4a1c9213cd0b22f18b1c72fda0e312224b596a8) (channels, 7.0 s)
 - Coerced send $40.00 to Electric Utility: rejected on-chain with `Frozen (5001)`
 - Attacker (Parent's phone) tries to unfreeze: rejected on-chain with `Unauthorized (5003)`
 - Parent picks Rule 0 alone to bypass: rejected on-chain with `UnvalidatedContext (3002)`
 
 ### 6. Guardian unfreezes; limits and co-sign
-- Guardian unfreezes: [`00ccb50658...`](https://stellar.expert/explorer/testnet/tx/00ccb5065881796b760358a849aa76d6b0397bb6ba2d8c666e2a5b20ffafde2b) (fee-payer, 3.5 s)
-- Send $60.00 to Anna on Rule 2 (Parent + Guardian): [`83b274396a...`](https://stellar.expert/explorer/testnet/tx/83b274396a807a5e90dee7bc24c74ec12d1cbeacc93db0488b3317e24e0acce3) (fee-payer, 4.7 s)
-- Send $1.00 to Electric Utility via fee-payer fallback (Channels skipped): [`be10bc3007...`](https://stellar.expert/explorer/testnet/tx/be10bc30075c9beb0594ecd000605120fb72e7b2b6aeb562ca01ca361a2b0c84) (fee-payer, 5.7 s)
+- Guardian unfreezes: [`4de44e7496...`](https://stellar.expert/explorer/testnet/tx/4de44e74968fc6ec3de52994272d3d5eb591b1bcaca89a5fdbe6a17cc6f4a6b6) (channels, 6.9 s)
+- Send $60.00 to Anna on Rule 2 (Parent + Guardian): [`8129484c1b...`](https://stellar.expert/explorer/testnet/tx/8129484c1b5bf2e62e2553ed06a3fdc1b9ea42708b2e19a7f7addcf936314a64) (channels, 12.0 s)
+- Send $1.00 to Electric Utility via fee-payer fallback (Channels skipped): [`00ae9dc0b9...`](https://stellar.expert/explorer/testnet/tx/00ae9dc0b9e72c7d5bb1a06911deacd2e06ee92b9225ecccf9289a2128d33c5e) (fee-payer, 4.7 s)
 - Send $60.00 more today on Rule 1 (over $80 limit): rejected on-chain with `SpendingLimitExceeded (3221)`
 - Same $60.00 on Rule 2 with Parent only: rejected on-chain with `NotAllowed (threshold) (3202)`
 
 ### Latency sample: 10 x $0.10 transfers
-- latency #1: send $0.10 to City Pharmacy: [`717bc29aca...`](https://stellar.expert/explorer/testnet/tx/717bc29aca44d3929768432b6ccbcf2a2b2febb700e0fabb6b4a9fb06a43306c) (fee-payer, 4.6 s)
-- latency #2: send $0.10 to City Pharmacy: [`bd9f16aed1...`](https://stellar.expert/explorer/testnet/tx/bd9f16aed181bf876114967a6c0d7090061a3b5a744d3b8ef9567534404809a4) (fee-payer, 4.7 s)
-- latency #3: send $0.10 to City Pharmacy: [`832dae8b27...`](https://stellar.expert/explorer/testnet/tx/832dae8b27cb382e13aed6e11a6743de7d8446c0024d57503a0200deb6c37b2d) (fee-payer, 5.7 s)
-- latency #4: send $0.10 to City Pharmacy: [`3e99f2eed9...`](https://stellar.expert/explorer/testnet/tx/3e99f2eed92af63d435ed699153c3d109123c4bc60aa1434c4dd3db68d17d578) (fee-payer, 4.6 s)
-- latency #5: send $0.10 to City Pharmacy: [`86606d9fb3...`](https://stellar.expert/explorer/testnet/tx/86606d9fb337aba0dbddd9d9bace8720521a6c05c280bbc4b81860fbe7cff33b) (fee-payer, 4.6 s)
-- latency #6: send $0.10 to City Pharmacy: [`059ea43d4a...`](https://stellar.expert/explorer/testnet/tx/059ea43d4aaa127aa7db6f515e99abc091bfcc9bc3be3ef5f5b9ae47b949c6d3) (fee-payer, 5.7 s)
-- latency #7: send $0.10 to City Pharmacy: [`af4fddb2d0...`](https://stellar.expert/explorer/testnet/tx/af4fddb2d07e1416b05377c3f06362d49f52fa144beec2948bfb39bed8a88dee) (fee-payer, 4.6 s)
-- latency #8: send $0.10 to City Pharmacy: [`f38b63832c...`](https://stellar.expert/explorer/testnet/tx/f38b63832cd6f4f91434d4f41b5159867a51c7dfaf531c1b2283ce77c378c45f) (fee-payer, 5.3 s)
-- latency #9: send $0.10 to City Pharmacy: [`cf66cc8709...`](https://stellar.expert/explorer/testnet/tx/cf66cc870907508b27c19015a5e8478168e13a212f6980381aeda5924a9e9d95) (fee-payer, 4.6 s)
-- latency #10: send $0.10 to City Pharmacy: [`918659de86...`](https://stellar.expert/explorer/testnet/tx/918659de862023e1a42699935dcfeb924dce55e84b8c76a74591718f9c22f95b) (fee-payer, 4.6 s)
+- latency #1: send $0.10 to City Pharmacy: [`4683c007be...`](https://stellar.expert/explorer/testnet/tx/4683c007be5f3a437e08bba7fccbe959ddb4f54bf6af83a9bfd132fee95c70b5) (channels, 6.5 s)
+- latency #2: send $0.10 to City Pharmacy: [`42e4cb9a33...`](https://stellar.expert/explorer/testnet/tx/42e4cb9a33dc9c1e407fe209dbf8aaf479349c67a8ad8e9b1c09d5059f35b493) (channels, 7.0 s)
+- latency #3: send $0.10 to City Pharmacy: [`2d246100c4...`](https://stellar.expert/explorer/testnet/tx/2d246100c42633e3be6900d98a2e7490d8e42bd449902799775c29685f8c7f0f) (channels, 7.0 s)
+- latency #4: send $0.10 to City Pharmacy: [`c893c005f9...`](https://stellar.expert/explorer/testnet/tx/c893c005f95fa19ce9f3123d7922472b801f72b7d1d3f774bf99815e7c6fc133) (channels, 7.0 s)
+- latency #5: send $0.10 to City Pharmacy: [`5e88d2ca8b...`](https://stellar.expert/explorer/testnet/tx/5e88d2ca8b1d136a1442d78ef3a410c7a04156e28d864bd3db8d2b16e9baa485) (channels, 12.0 s)
+- latency #6: send $0.10 to City Pharmacy: [`6474d0dc5d...`](https://stellar.expert/explorer/testnet/tx/6474d0dc5d5e1bbae67477e6bc05f1254d17e3505f631dc7574101c9502a514d) (channels, 6.9 s)
+- latency #7: send $0.10 to City Pharmacy: [`e7afca4a9e...`](https://stellar.expert/explorer/testnet/tx/e7afca4a9ec14b9e3db594c60315cfa7b063de7328b9ed7119f0b3a2eb28d75e) (channels, 6.9 s)
+- latency #8: send $0.10 to City Pharmacy: [`7ae663fd75...`](https://stellar.expert/explorer/testnet/tx/7ae663fd7542f1680a72ea3049b64cc4d7419f4e06e8e4143698fca8c60bed41) (channels, 7.0 s)
+- latency #9: send $0.10 to City Pharmacy: [`371dda7004...`](https://stellar.expert/explorer/testnet/tx/371dda70044f05c8af77a36d0a263056f9c14b96e792daea05a034ec3bce5181) (channels, 7.0 s)
+- latency #10: send $0.10 to City Pharmacy: [`bc53751db8...`](https://stellar.expert/explorer/testnet/tx/bc53751db8705a219646fb73f4fc65e29774acb401eaad839c7066c61198b627) (channels, 12.0 s)
 
 Rejections are produced by the live contracts during `simulateTransaction` on the testnet RPC with fully signed
 authorization entries (the same check validators run), so no failing transaction is submitted.

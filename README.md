@@ -153,7 +153,7 @@ CI (`.github/workflows/ci.yml`) runs `cargo fmt --check`, `cargo clippy --all-ta
 | Trusted transfer, scam block, cooling-down, fast-track, duress freeze, Guardian unfreeze, co-sign | **Real** testnet transactions and rejections (`pnpm e2e`, `pnpm web-smoke`) |
 | OZ `spending_limit`, `simple_threshold`, Ed25519 verifier | **Real**: OpenZeppelin's v0.8.0 testnet contracts |
 | USDC | **Test USDC issued by SafeOrbit** on testnet (asset code `USDC`, own issuer, in-app faucet). This was chosen to avoid depending on the Circle faucet. `pnpm deploy --usdc=circle` switches to Circle's testnet USDC. |
-| Gasless | **Real.** Every transaction in the recorded run was paid by the **SafeOrbit fee-payer fallback**. OZ Channels support and automatic fallback (`FEE_LIMIT_EXCEEDED`, `POOL_CAPACITY`, timeout, transport error) are implemented, but **no Channels-relayed tx has been recorded yet**: `CHANNELS_API_KEY` was not set for this run. |
+| Gasless | **Real.** In the recorded run, 17 wallet transactions were relayed by **OpenZeppelin Channels**. One transfer was deliberately forced through the **funded fee-payer fallback** to prove resilience (the tx labelled "via fee-payer fallback" in `DEPLOYMENTS.md`). The fallback triggers automatically on `FEE_LIMIT_EXCEEDED`, `POOL_CAPACITY`, timeout or a transport error. Wallet deployment and the test-USDC faucet are paid by the fee payer. |
 | Signing keys | **Fallback path (spike decision "FALLBACK (Ed25519)")**: Parent and Guardian use Ed25519 keys stored in the browser (`localStorage`) as OZ `External` signers through the OZ Ed25519 verifier. **Passkey / FaceID (WebAuthn verifier) is not wired in yet.** The OZ WebAuthn verifier exists on testnet (`pnpm spike`), but passkey creation could not be verified in a real mobile browser in this environment. |
 | Duress PIN | **Real.** PINs are stored on the device only, as salted PBKDF2 hashes. The silent freeze uses a dedicated **freeze-only Ed25519 key**, so there is **no visible FaceID prompt**. |
 | Guardian alerts, approval requests, contact names | Off-chain JSON store in the web server (`web/.data`). Each alert is accepted only after its freeze tx is confirmed on-chain. On serverless hosts this falls back to memory. |
@@ -167,8 +167,8 @@ CI (`.github/workflows/ci.yml`) runs `cargo fmt --check`, `cargo clippy --all-ta
 
 | KPI | Target | Measured |
 |---|---|---|
-| Transfer latency, end to end (simulate + sign + submit + confirm) | ~5-6 s | **P50 4.6 s, P95 5.7 s** (n = 18 wallet txs, `pnpm e2e --latency`) |
-| Duress freeze on-chain | < 10 s | **5.7 s** (e2e) |
+| Transfer latency, end to end (simulate + sign + submit + confirm) | ~5-6 s | **Via OZ Channels: P50 7.0 s, P95 12.0 s** (n = 18 wallet txs, `pnpm e2e --latency`). Fee-payer path, earlier run: P50 4.6 s, P95 5.7 s. |
+| Duress freeze on-chain | < 10 s | **7.0 s** via Channels (e2e) |
 | Time to first wallet (invite -> ready, via web API) | < 30 s | **14.6 s** (`pnpm web-smoke`: duress account + wallet deploy + test-USDC faucet) |
 | Seed phrases / XLM needed by the family | 0 / 0 | 0 / 0 (fee payer sponsors; no seed phrase anywhere) |
 | Taps to send to a trusted contact | <= 3 | Send -> contact -> amount chip -> Continue, then the 4-digit PIN |

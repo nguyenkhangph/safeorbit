@@ -124,167 +124,167 @@
     },
     {
       "label": "create wallet (constructor installs Rules 0-3, Guardian last)",
-      "hash": "ee0615a2ae5b964b8ca3020dc69f361822f48c4080d8a4b279624233a0f1ed05",
+      "hash": "2c19e6ed237709fb6205dc8b539189a01868fce954f1e765920213f60497102f",
       "via": "fee-payer",
-      "ms": 4726,
-      "feeStroops": "22924964",
-      "ledger": 6352250
+      "ms": 3580,
+      "feeStroops": "22951517",
+      "ledger": 6352456
     },
     {
       "label": "faucet: mint test USDC to wallet",
-      "hash": "40c9eacb768e1827e31c2246f8f79b97463877f0804a1cf1bbd2a946708db552",
-      "via": "fee-payer",
-      "ms": 5660,
-      "feeStroops": "730677",
-      "ledger": 6352251
+      "hash": "92c313a79d679058b9c4b1e108fde983b1fef302b489ff01ae14deeb8c02cad8",
+      "via": "channels",
+      "ms": 7166,
+      "feeStroops": "731618",
+      "ledger": 6352457
     },
     {
       "label": "e2e: Send $20.00 to Electric Utility (Rule 1)",
-      "hash": "f83e3128090a513d91230a40098356bb182a4c09192067b320a6f7e978b72964",
-      "via": "fee-payer",
-      "ms": 4701,
-      "feeStroops": "1046796",
-      "ledger": 6352253
+      "hash": "0058bc52dd0fa9d768d3689b5f481a5445777a27057a8ed867fe164b58d51462",
+      "via": "channels",
+      "ms": 7024,
+      "feeStroops": "1048093",
+      "ledger": 6352459
     },
     {
       "label": "e2e: Parent adds Plumber Joe via Rule 3 (request_payee)",
-      "hash": "49c3e4444f99f62660d8ce018b68faa0c5ff4ebdac3ade49bb8a42ede815edd2",
-      "via": "fee-payer",
-      "ms": 4623,
-      "feeStroops": "3013255",
-      "ledger": 6352254
+      "hash": "6279e465fe226b27c33f8d3c137b9b073bb975476c225c9914f375fb8987d323",
+      "via": "channels",
+      "ms": 6991,
+      "feeStroops": "3016842",
+      "ledger": 6352460
     },
     {
       "label": "e2e: Guardian fast_track(Plumber Joe)",
-      "hash": "77b94a88c402bcfbfc56ce2b0c393b77194144ac411316eb997bdc71a75d8eef",
-      "via": "fee-payer",
-      "ms": 4626,
-      "feeStroops": "616296",
-      "ledger": 6352255
+      "hash": "91b820141dc9fed6869c75541af275c80b91e1f46161cfc8dd2f4909853bda1f",
+      "via": "channels",
+      "ms": 6900,
+      "feeStroops": "617102",
+      "ledger": 6352462
     },
     {
       "label": "e2e: Send $15.00 to Plumber Joe",
-      "hash": "c128e46b8fd64a9eebce960c8636f3b0bc3a1901bcc5f2cfcb51782cd9821251",
-      "via": "fee-payer",
-      "ms": 4659,
-      "feeStroops": "276019",
-      "ledger": 6352256
+      "hash": "b5ca75d4493a992d4d2d60645b64b9e981d3962ff027c0cfcad7da6ee8cf3ad7",
+      "via": "channels",
+      "ms": 6957,
+      "feeStroops": "276418",
+      "ledger": 6352463
     },
     {
       "label": "e2e: Duress key freezes Rules 1 and 2",
-      "hash": "90d786c8fb2b0965aa07b4e5d10ba42ba84ddc4d0f54b64ebabcb4c0336065c9",
-      "via": "fee-payer",
-      "ms": 5697,
-      "feeStroops": "10878",
-      "ledger": 6352257
+      "hash": "98faf06e0231b3f37c8b9a16b4a1c9213cd0b22f18b1c72fda0e312224b596a8",
+      "via": "channels",
+      "ms": 6955,
+      "feeStroops": "10979",
+      "ledger": 6352465
     },
     {
       "label": "e2e: Guardian unfreezes",
-      "hash": "00ccb5065881796b760358a849aa76d6b0397bb6ba2d8c666e2a5b20ffafde2b",
-      "via": "fee-payer",
-      "ms": 3527,
-      "feeStroops": "10877",
-      "ledger": 6352258
+      "hash": "4de44e74968fc6ec3de52994272d3d5eb591b1bcaca89a5fdbe6a17cc6f4a6b6",
+      "via": "channels",
+      "ms": 6885,
+      "feeStroops": "10978",
+      "ledger": 6352466
     },
     {
       "label": "e2e: Send $60.00 to Anna on Rule 2 (Parent + Guardian)",
-      "hash": "83b274396a807a5e90dee7bc24c74ec12d1cbeacc93db0488b3317e24e0acce3",
-      "via": "fee-payer",
-      "ms": 4683,
-      "feeStroops": "383615",
-      "ledger": 6352259
+      "hash": "8129484c1b5bf2e62e2553ed06a3fdc1b9ea42708b2e19a7f7addcf936314a64",
+      "via": "channels",
+      "ms": 11975,
+      "feeStroops": "384049",
+      "ledger": 6352468
     },
     {
       "label": "e2e: Send $1.00 to Electric Utility via fee-payer fallback (Channels skipped)",
-      "hash": "be10bc30075c9beb0594ecd000605120fb72e7b2b6aeb562ca01ca361a2b0c84",
+      "hash": "00ae9dc0b9e72c7d5bb1a06911deacd2e06ee92b9225ecccf9289a2128d33c5e",
       "via": "fee-payer",
-      "ms": 5744,
-      "feeStroops": "275731",
-      "ledger": 6352260
+      "ms": 4702,
+      "feeStroops": "275964",
+      "ledger": 6352470
     },
     {
       "label": "e2e: latency #1: send $0.10 to City Pharmacy",
-      "hash": "717bc29aca44d3929768432b6ccbcf2a2b2febb700e0fabb6b4a9fb06a43306c",
-      "via": "fee-payer",
-      "ms": 4633,
-      "feeStroops": "275769",
-      "ledger": 6352261
+      "hash": "4683c007be5f3a437e08bba7fccbe959ddb4f54bf6af83a9bfd132fee95c70b5",
+      "via": "channels",
+      "ms": 6493,
+      "feeStroops": "276100",
+      "ledger": 6352471
     },
     {
       "label": "e2e: latency #2: send $0.10 to City Pharmacy",
-      "hash": "bd9f16aed181bf876114967a6c0d7090061a3b5a744d3b8ef9567534404809a4",
-      "via": "fee-payer",
-      "ms": 4684,
-      "feeStroops": "275805",
-      "ledger": 6352262
+      "hash": "42e4cb9a33dc9c1e407fe209dbf8aaf479349c67a8ad8e9b1c09d5059f35b493",
+      "via": "channels",
+      "ms": 6983,
+      "feeStroops": "276138",
+      "ledger": 6352472
     },
     {
       "label": "e2e: latency #3: send $0.10 to City Pharmacy",
-      "hash": "832dae8b27cb382e13aed6e11a6743de7d8446c0024d57503a0200deb6c37b2d",
-      "via": "fee-payer",
-      "ms": 5674,
-      "feeStroops": "275843",
-      "ledger": 6352263
+      "hash": "2d246100c42633e3be6900d98a2e7490d8e42bd449902799775c29685f8c7f0f",
+      "via": "channels",
+      "ms": 7021,
+      "feeStroops": "276174",
+      "ledger": 6352474
     },
     {
       "label": "e2e: latency #4: send $0.10 to City Pharmacy",
-      "hash": "3e99f2eed92af63d435ed699153c3d109123c4bc60aa1434c4dd3db68d17d578",
-      "via": "fee-payer",
-      "ms": 4622,
-      "feeStroops": "275879",
-      "ledger": 6352264
+      "hash": "c893c005f95fa19ce9f3123d7922472b801f72b7d1d3f774bf99815e7c6fc133",
+      "via": "channels",
+      "ms": 7028,
+      "feeStroops": "276211",
+      "ledger": 6352475
     },
     {
       "label": "e2e: latency #5: send $0.10 to City Pharmacy",
-      "hash": "86606d9fb337aba0dbddd9d9bace8720521a6c05c280bbc4b81860fbe7cff33b",
-      "via": "fee-payer",
-      "ms": 4631,
-      "feeStroops": "275918",
-      "ledger": 6352265
+      "hash": "5e88d2ca8b1d136a1442d78ef3a410c7a04156e28d864bd3db8d2b16e9baa485",
+      "via": "channels",
+      "ms": 11993,
+      "feeStroops": "276248",
+      "ledger": 6352477
     },
     {
       "label": "e2e: latency #6: send $0.10 to City Pharmacy",
-      "hash": "059ea43d4aaa127aa7db6f515e99abc091bfcc9bc3be3ef5f5b9ae47b949c6d3",
-      "via": "fee-payer",
-      "ms": 5672,
-      "feeStroops": "275955",
-      "ledger": 6352266
+      "hash": "6474d0dc5d5e1bbae67477e6bc05f1254d17e3505f631dc7574101c9502a514d",
+      "via": "channels",
+      "ms": 6918,
+      "feeStroops": "276285",
+      "ledger": 6352479
     },
     {
       "label": "e2e: latency #7: send $0.10 to City Pharmacy",
-      "hash": "af4fddb2d07e1416b05377c3f06362d49f52fa144beec2948bfb39bed8a88dee",
-      "via": "fee-payer",
-      "ms": 4631,
-      "feeStroops": "275992",
-      "ledger": 6352267
+      "hash": "e7afca4a9ec14b9e3db594c60315cfa7b063de7328b9ed7119f0b3a2eb28d75e",
+      "via": "channels",
+      "ms": 6925,
+      "feeStroops": "276322",
+      "ledger": 6352480
     },
     {
       "label": "e2e: latency #8: send $0.10 to City Pharmacy",
-      "hash": "f38b63832cd6f4f91434d4f41b5159867a51c7dfaf531c1b2283ce77c378c45f",
-      "via": "fee-payer",
-      "ms": 5301,
-      "feeStroops": "276029",
-      "ledger": 6352268
+      "hash": "7ae663fd7542f1680a72ea3049b64cc4d7419f4e06e8e4143698fca8c60bed41",
+      "via": "channels",
+      "ms": 7015,
+      "feeStroops": "276359",
+      "ledger": 6352482
     },
     {
       "label": "e2e: latency #9: send $0.10 to City Pharmacy",
-      "hash": "cf66cc870907508b27c19015a5e8478168e13a212f6980381aeda5924a9e9d95",
-      "via": "fee-payer",
-      "ms": 4622,
-      "feeStroops": "276066",
-      "ledger": 6352269
+      "hash": "371dda70044f05c8af77a36d0a263056f9c14b96e792daea05a034ec3bce5181",
+      "via": "channels",
+      "ms": 7043,
+      "feeStroops": "276396",
+      "ledger": 6352483
     },
     {
       "label": "e2e: latency #10: send $0.10 to City Pharmacy",
-      "hash": "918659de862023e1a42699935dcfeb924dce55e84b8c76a74591718f9c22f95b",
-      "via": "fee-payer",
-      "ms": 4621,
-      "feeStroops": "276103",
-      "ledger": 6352270
+      "hash": "bc53751db8705a219646fb73f4fc65e29774acb401eaad839c7066c61198b627",
+      "via": "channels",
+      "ms": 12038,
+      "feeStroops": "276432",
+      "ledger": 6352485
     }
   ],
   "demo": {
-    "account": "CA4O2OYTVJPCZJWJ5J3YYHNJLQOHJTUFZWQJKQEIAJWUXVIMDTUHWNKK",
+    "account": "CBA7RZ74CNAVMR7Y3PXXVEOCHRHAOCP5J3OPDCMFA2DGPS77KTYIJ5YO",
     "parentSignerPublicKey": "GB4RWQSEODTNPRRGJJM77ZGA7R4QZN4EQJZ3RKTDCI6JKHCDTLBQTUVO",
     "guardian": "GC7EHH4SSJEYGTWSAT7XXB7XS2W4JZTO6VAIO4CWXPOUE6LH3P6VAQJ4",
     "duress": "GCXLQR6YZLZAIHRQ3W5JMTHCT7YZ5AFMQTYNORWGC323VEWF5WPO2RRE",
