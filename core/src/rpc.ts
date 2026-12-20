@@ -68,6 +68,13 @@ export async function read<T = unknown>(
   return (sim.result ? scValToNative(sim.result.retval) : undefined) as T;
 }
 
+/** Read-only call; returns the raw ScVal (to pass back into another call). */
+export async function readRaw(chain: Chain, contract: string, method: string, args: xdr.ScVal[] = []): Promise<xdr.ScVal> {
+  const { sim } = await simulateOp(chain, invokeOp(contract, method, args));
+  if (!sim.result) throw new Error(`${method} returned nothing`);
+  return sim.result.retval;
+}
+
 export interface Prepared {
   func: xdr.HostFunction;
   auth: xdr.SorobanAuthorizationEntry[];

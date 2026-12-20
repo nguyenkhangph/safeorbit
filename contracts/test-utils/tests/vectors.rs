@@ -216,3 +216,20 @@ mod signing {
         );
     }
 }
+
+/// Contract id of createCustomContract(deployer, salt) on testnet.
+#[test]
+fn contract_id_vector() {
+    use soroban_sdk::testutils::Ledger as _;
+    let e = Env::default();
+    let nid = e
+        .crypto()
+        .sha256(&Bytes::from_slice(&e, b"Test SDF Network ; September 2015"));
+    e.ledger().with_mut(|l| l.network_id = nid.to_array());
+    let deployer = Address::from_str(&e, GUARDIAN);
+    let id = e
+        .deployer()
+        .with_address(deployer, BytesN::from_array(&e, &[5u8; 32]))
+        .deployed_address();
+    println!("VECTOR contract_id {}", id.to_string().to_string());
+}

@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Address, hash, Keypair, xdr } from "@stellar/stellar-sdk";
 import { signSmartAccountEntry, ed25519Signer } from "./auth.js";
-import { constructorArgs } from "./wallet.js";
+import { constructorArgs, contractIdFor } from "./wallet.js";
 import * as s from "./scval.js";
 
 const ACCOUNT = "CAAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQC526";
@@ -118,4 +118,9 @@ test("SafeOrbitAccount constructor args equal Rust RuleInit encoding", () => {
   assert.equal(hex(args[0]), RUST.ctor_admin);
   assert.equal(hex(args[1]), RUST.ctor_rules);
   assert.equal(hex(args[2]), RUST.ctor_late);
+});
+
+test("wallet contract id derivation equals the Soroban host's", () => {
+  const id = contractIdFor(GUARDIAN, Buffer.alloc(32, 5), "Test SDF Network ; September 2015");
+  assert.equal(id, "CCXZ6T577MYAPHFYIMBA2RPTI3UTH7UAY23ZBBPHXJ2FTAN3DAKP7PFK");
 });
