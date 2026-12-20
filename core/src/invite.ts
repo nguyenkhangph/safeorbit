@@ -25,9 +25,19 @@ export interface Invite {
   expiresAt: number;
 }
 
+// Portable base64url (browser + Node, no Buffer).
 const b64url = {
-  enc: (s: string) => Buffer.from(s, "utf8").toString("base64url"),
-  dec: (s: string) => Buffer.from(s, "base64url").toString("utf8"),
+  enc(s: string): string {
+    const bytes = new TextEncoder().encode(s);
+    let bin = "";
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  },
+  dec(s: string): string {
+    const pad = s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4);
+    const bin = atob(pad);
+    return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+  },
 };
 
 export function encodeInvite(inv: Invite): string {
