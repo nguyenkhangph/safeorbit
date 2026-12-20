@@ -231,5 +231,5 @@ fn contract_id_vector() {
         .deployer()
         .with_address(deployer, BytesN::from_array(&e, &[5u8; 32]))
         .deployed_address();
-    println!("VECTOR contract_id {}", id.to_string().to_string());
+    println!("VECTOR contract_id {}", id.to_string());
 }
