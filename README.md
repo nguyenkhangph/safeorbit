@@ -12,6 +12,8 @@ SafeOrbit is a Web2-first family smart wallet on Stellar. It protects people who
 
 Built for **Stellar Hacks: Full Orbit** on OpenZeppelin Stellar Smart Account **v0.8.0** (`stellar-accounts` 0.8.0) with 4 custom on-chain policies.
 
+**Live app (Stellar testnet): <https://safeorbit-lyart.vercel.app>**. To try it, open `/guardian`, create an invite, open the invite link, pick a PIN and an emergency PIN, then send money. To test the Duress PIN, type the emergency PIN when you send.
+
 > Everything in this README that has a number came from a real run on Stellar testnet. The run itself is in [`DEPLOYMENTS.md`](DEPLOYMENTS.md). You can re-check it at any time with `pnpm verify`.
 
 ---
@@ -156,9 +158,9 @@ CI (`.github/workflows/ci.yml`) runs `cargo fmt --check`, `cargo clippy --all-ta
 | Gasless | **Real.** In the recorded run, 17 wallet transactions were relayed by **OpenZeppelin Channels**. One transfer was deliberately forced through the **funded fee-payer fallback** to prove resilience (the tx labelled "via fee-payer fallback" in `DEPLOYMENTS.md`). The fallback triggers automatically on `FEE_LIMIT_EXCEEDED`, `POOL_CAPACITY`, timeout or a transport error. Wallet deployment and the test-USDC faucet are paid by the fee payer. |
 | Signing keys | **Fallback path (spike decision "FALLBACK (Ed25519)")**: Parent and Guardian use Ed25519 keys stored in the browser (`localStorage`) as OZ `External` signers through the OZ Ed25519 verifier. **Passkey / FaceID (WebAuthn verifier) is not wired in yet.** The OZ WebAuthn verifier exists on testnet (`pnpm spike`), but passkey creation could not be verified in a real mobile browser in this environment. |
 | Duress PIN | **Real.** PINs are stored on the device only, as salted PBKDF2 hashes. The silent freeze uses a dedicated **freeze-only Ed25519 key**, so there is **no visible FaceID prompt**. |
-| Guardian alerts, approval requests, contact names | Off-chain JSON store in the web server (`web/.data`). Each alert is accepted only after its freeze tx is confirmed on-chain. On serverless hosts this falls back to memory. |
+| Guardian alerts, approval requests, contact names | Off-chain JSON in a **private Vercel Blob** (live site) or `web/.data` (local). Each alert is accepted only after its freeze tx is confirmed on-chain. Money and safety rules never depend on this store. |
 | Push notifications to the Guardian | **Not implemented.** The Guardian dashboard polls every 3 seconds. |
-| Live HTTPS URL | **Not deployed yet.** The app runs locally with `pnpm demo`. |
+| Live HTTPS URL | **Real**: <https://safeorbit-lyart.vercel.app> (Vercel, auto-deployed from `main`). Verified end to end in a browser: Guardian onboarding, invite, wallet creation in 20 s, a $20 transfer, the Duress PIN freeze with a Guardian red alert, and the Guardian unfreeze. |
 | Usability test with non-crypto users | **Not done yet.** No results are claimed. |
 
 ---
