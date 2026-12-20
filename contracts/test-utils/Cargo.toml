@@ -1,0 +1,22 @@
+[package]
+name = "safeorbit-test-utils"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Test harness: real SafeOrbit account + OZ policy wrappers + signed auth entries."
+
+[lib]
+crate-type = ["rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+stellar-accounts = { workspace = true }
+ed25519-dalek = { workspace = true }
+rand = { workspace = true }
+safeorbit-account = { path = "../account" }
+safeorbit-emergency-freeze = { path = "../emergency-freeze" }
+safeorbit-payee-allowlist = { path = "../payee-allowlist" }
+safeorbit-new-payee-timelock = { path = "../new-payee-timelock" }
+safeorbit-function-guard = { path = "../function-guard" }

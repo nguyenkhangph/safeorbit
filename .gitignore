@@ -1,0 +1,12 @@
+node_modules/
+.next/
+target/
+contracts/**/test_snapshots/
+.env
+.env.local
+.safeorbit/
+web/.data/
+*.log
+.DS_Store
+next-env.d.ts
+*.tsbuildinfo

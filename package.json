@@ -1,0 +1,31 @@
+{
+  "name": "safeorbit",
+  "private": true,
+  "version": "0.1.0",
+  "description": "SafeOrbit - Your money only orbits people you trust. A Web2-first family smart wallet on Stellar.",
+  "license": "MIT",
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "demo": "tsx scripts/demo.ts",
+    "deploy": "tsx scripts/deploy.ts",
+    "setup-wallet": "tsx scripts/setup-wallet.ts",
+    "seed": "tsx scripts/seed.ts",
+    "e2e": "tsx scripts/e2e.ts",
+    "verify": "tsx scripts/verify-onchain.ts",
+    "spike": "tsx scripts/spike.ts",
+    "test": "pnpm test:contracts && pnpm test:core",
+    "test:contracts": "cargo test --manifest-path contracts/Cargo.toml",
+    "test:core": "pnpm --filter @safeorbit/core test",
+    "lint:contracts": "cargo clippy --manifest-path contracts/Cargo.toml --all-targets -- -D warnings",
+    "build:contracts": "cd contracts && stellar contract build",
+    "dev": "pnpm --filter web dev",
+    "build:web": "pnpm --filter web build",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.23.0",
+    "typescript": "^5.7.0"
+  }
+}

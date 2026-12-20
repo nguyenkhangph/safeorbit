@@ -1,0 +1,8 @@
+packages:
+  - core
+  - scripts
+  - web
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+  - unrs-resolver

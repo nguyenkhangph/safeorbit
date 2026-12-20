@@ -1,0 +1,40 @@
+[workspace]
+resolver = "2"
+members = [
+  "account",
+  "emergency-freeze",
+  "payee-allowlist",
+  "new-payee-timelock",
+  "function-guard",
+  "test-utils",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/nguyenkhangph/safeorbit"
+
+# Spike result (Dec 20, 2026): stellar-accounts 0.8.0 is built against
+# soroban-sdk ^28. Compiling a Policy impl with soroban-sdk 30 fails with
+# E0053/E0277 (two incompatible `Signer`/`ContextRule`/`Context` types).
+# soroban-sdk 28 contracts run unchanged on Protocol 30, so we pin 28.
+[workspace.dependencies]
+soroban-sdk = "28.0.0"
+stellar-accounts = "=0.8.0"
+ed25519-dalek = { version = "2.1.1", features = ["rand_core"] }
+rand = "0.8"
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
+
+[profile.release-with-logs]
+inherits = "release"
+debug-assertions = true
