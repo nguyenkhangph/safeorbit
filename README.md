@@ -227,9 +227,12 @@ Screenshots from a real headless-Chrome run against testnet are in [`docs/screen
 
 ### Design notes
 
-- **Trust orbit.** The home screen puts the balance at the center of a ring. Trusted people sit on the ring, and anyone waiting for approval shows in amber. The ring turns red and dashed when the wallet is locked.
-- **Three.js.** The landing page has a 3D scene: family orbits the Parent, and a red stranger keeps approaching and gets pushed back out. A calm background of rings and dust runs on every page. Both honour `prefers-reduced-motion` (one still frame), pause when the tab is hidden, cap the pixel ratio, and fall back to SVG without WebGL.
-- **Readable first.** The font is Atkinson Hyperlegible (Braille Institute, designed for low-vision readers), self-hosted. Large text is on by default, tap targets are at least 56 px, and focus rings are visible. Icons are SVG, not emoji.
+- **Sticker Book (neo-brutalism).** Thick ink outlines, hard offset shadows and flat candy blocks make every tappable thing look like a sticker you press; buttons physically sink when tapped. Each money meaning owns one color: violet = balance, coral = send, lime = receive and trusted, butter = the family Guardian, red = danger.
+- **Orbi, the mascot.** An original googly-eyed planet (inline SVG, no image files) that reacts to state: smiling on the balance, an angry "stop" face when a payment to a stranger is refused, asleep when the wallet is locked, celebrating after a payment. Mom reads the mood before the words.
+- **Photography.** The family photos (landing, invite, portraits, approve) are AI-generated (ChatGPT image generation) and framed like stickers. They depict no real people.
+- **Readable first.** Body text is Atkinson Hyperlegible (Braille Institute, designed for low-vision readers); display text is Bricolage Grotesque. Large text is on by default, tap targets are at least 56 px, focus rings are visible, motion respects `prefers-reduced-motion`. Icons are SVG, not emoji.
+- **Floating dock.** Mom's screens share one black pill navigation (Home, Send, People, Receive) with the current page expanded and labeled.
+- **Three.js.** The 3D orbit scene is still in the codebase (`web/components/OrbitScene.tsx`) but no longer on the pages: it clashed with the flat sticker style.
 
 ## License
 

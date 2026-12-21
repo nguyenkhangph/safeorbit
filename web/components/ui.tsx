@@ -49,9 +49,10 @@ export function Icon({ name, size = 24, className }: { name: IconName; size?: nu
 export function OrbitMark({ size = 30 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <circle cx="16" cy="16" r="12" fill="none" stroke="var(--brand)" strokeWidth="2.5" />
-      <circle cx="16" cy="16" r="5" fill="var(--brand)" />
-      <circle cx="26.4" cy="10" r="3.2" fill="var(--amber)" stroke="var(--paper)" strokeWidth="1.5" />
+      <circle cx="16" cy="16" r="11" fill="#a996ff" stroke="#111" strokeWidth="2.5" />
+      <ellipse cx="16" cy="17" rx="15" ry="4.5" fill="none" stroke="#111" strokeWidth="2.5" transform="rotate(-14 16 17)" />
+      <circle cx="12.5" cy="14" r="2" fill="#111" />
+      <circle cx="19.5" cy="14" r="2" fill="#111" />
     </svg>
   );
 }
@@ -249,5 +250,70 @@ export function Banner({ tone, icon, children }: { tone: "green" | "amber" | "re
       <Icon name={icon} />
       <div>{children}</div>
     </div>
+  );
+}
+
+/**
+ * Orbi, the SafeOrbit mascot: a small planet with a ring and googly eyes.
+ * Moods mirror what just happened so Mom reads the state before the words.
+ */
+export function Orbi({ mood = "happy", className = "", size = 140 }: { mood?: "happy" | "stop" | "sleep" | "party"; className?: string; size?: number }) {
+  const body = { happy: "#a996ff", stop: "#ff4b55", sleep: "#8fd3ff", party: "#c6f36b" }[mood];
+  const eyes =
+    mood === "sleep" ? (
+      <g stroke="#111" strokeWidth="4" strokeLinecap="round" fill="none">
+        <path d="M58 70q8 7 16 0" />
+        <path d="M86 70q8 7 16 0" />
+      </g>
+    ) : (
+      <g>
+        <ellipse cx="66" cy="66" rx="13" ry={mood === "stop" ? 15 : 14} fill="#fff" stroke="#111" strokeWidth="3.5" />
+        <ellipse cx="94" cy="66" rx="13" ry={mood === "stop" ? 15 : 14} fill="#fff" stroke="#111" strokeWidth="3.5" />
+        <circle cx={mood === "stop" ? 66 : 69} cy={mood === "stop" ? 66 : 69} r="6" fill="#111" />
+        <circle cx={mood === "stop" ? 94 : 97} cy={mood === "stop" ? 66 : 69} r="6" fill="#111" />
+        <circle cx={mood === "stop" ? 64 : 71} cy={mood === "stop" ? 63 : 66} r="2" fill="#fff" />
+        <circle cx={mood === "stop" ? 92 : 99} cy={mood === "stop" ? 63 : 66} r="2" fill="#fff" />
+        {mood === "stop" && <path d="M52 47l20 8M108 47l-20 8" stroke="#111" strokeWidth="4" strokeLinecap="round" />}
+      </g>
+    );
+  const mouth =
+    mood === "stop" ? <rect x="70" y="92" width="20" height="9" rx="4.5" fill="#111" />
+    : mood === "sleep" ? <path d="M73 96q7 4 14 0" stroke="#111" strokeWidth="4" fill="none" strokeLinecap="round" />
+    : <path d="M66 90q14 16 28 0z" fill="#111" stroke="#111" strokeWidth="3" strokeLinejoin="round" />;
+  return (
+    <svg className={`mascot ${className}`} width={size} height={size} viewBox="0 0 160 160" role="img" aria-label={`Orbi the mascot, ${mood === "stop" ? "saying stop" : mood === "sleep" ? "asleep, the wallet is locked" : mood === "party" ? "celebrating" : "smiling"}`}>
+      <ellipse cx="80" cy="84" rx="74" ry="20" fill="none" stroke="#111" strokeWidth="5" transform="rotate(-14 80 84)" />
+      <circle cx="80" cy="76" r="50" fill={body} stroke="#111" strokeWidth="5" />
+      <g transform="rotate(-14 80 84)">
+        <path d="M6 84A74 20 0 0 0 154 84" fill="none" stroke="#111" strokeWidth="9" strokeLinecap="round" />
+        <path d="M6 84A74 20 0 0 0 154 84" fill="none" stroke="#ffd84d" strokeWidth="3.5" strokeLinecap="round" />
+      </g>
+      {eyes}
+      {mouth}
+      {mood !== "stop" && <><circle cx="52" cy="88" r="6" fill="#ff7a59" opacity=".7" /><circle cx="108" cy="88" r="6" fill="#ff7a59" opacity=".7" /></>}
+      {mood === "party" && <g stroke="#111" strokeWidth="3.5" strokeLinecap="round"><path d="M22 30l6 6M138 26l-6 8M146 60l-9 2M14 62l9 1" /></g>}
+      {mood === "stop" && <g><rect x="112" y="14" width="40" height="40" rx="10" fill="#fff" stroke="#111" strokeWidth="4" transform="rotate(12 132 34)" /><path d="M124 34h16" stroke="#c4001a" strokeWidth="6" strokeLinecap="round" transform="rotate(12 132 34)" /></g>}
+      {mood === "sleep" && <text x="118" y="34" fontSize="22" fontWeight="800" fill="#111" fontFamily="sans-serif">z</text>}
+    </svg>
+  );
+}
+
+/** Floating black pill navigation for the Parent's screens. */
+export function Dock({ active }: { active: "home" | "send" | "contacts" | "receive" }) {
+  const items: Array<{ id: typeof active; href: string; icon: IconName; label: string }> = [
+    { id: "home", href: "/home", icon: "home", label: "Home" },
+    { id: "send", href: "/send", icon: "send", label: "Send" },
+    { id: "contacts", href: "/contacts", icon: "users", label: "People" },
+    { id: "receive", href: "/receive", icon: "receive", label: "Receive" },
+  ];
+  return (
+    <nav className="dock" aria-label="Main">
+      {items.map((i) => (
+        <Link key={i.id} href={i.href} aria-current={i.id === active ? "page" : undefined}>
+          <Icon name={i.icon} size={22} />
+          <span>{i.label}</span>
+        </Link>
+      ))}
+    </nav>
   );
 }

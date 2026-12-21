@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Icon, TopBar } from "@/components/ui";
+import { Icon, Orbi, TopBar } from "@/components/ui";
 import { device } from "@/lib/client/device";
 
 export default function Landing() {
@@ -27,7 +27,10 @@ export default function Landing() {
         </figcaption>
       </figure>
       <div className="stack" style={{ gap: 14 }}>
-        <h1>Your money only orbits people you trust.</h1>
+        <div className="row" style={{ alignItems: "flex-end" }}>
+          <h1 className="grow">Your money only orbits people you trust.</h1>
+          <Orbi mood="happy" className="bob" size={96} />
+        </div>
         <p className="muted">A safer, simpler wallet for parents and the family who looks out for them.</p>
       </div>
       <div className="features">

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { calls, isPlainAddress, RULE } from "@safeorbit/core";
-import { Avatar, PhotoAvatar, Banner, ErrorBox, Icon, Spinner, StatusText, TopBar } from "@/components/ui";
+import { Avatar, PhotoAvatar, Banner, ErrorBox, Icon, Spinner, StatusText, TopBar, Dock } from "@/components/ui";
 import { api, CallFailed, config, explorer, sendCall, type ApiError } from "@/lib/client/api";
 import { device } from "@/lib/client/device";
 import { useWallet } from "@/lib/client/useWallet";
@@ -73,6 +73,7 @@ export default function Contacts() {
           </Banner>
         )}
       </section>
+      <Dock active="contacts" />
     </>
   );
 }

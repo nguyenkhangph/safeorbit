@@ -5,7 +5,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Keypair } from "@stellar/stellar-sdk";
 import { calls, checkPin, parseUsd, usd, RULE, USDC_UNIT } from "@safeorbit/core";
-import { Avatar, Banner, ErrorBox, Icon, PhotoAvatar, PinPad, Spinner, StatusText, TopBar } from "@/components/ui";
+import { Avatar, Banner, Dock, ErrorBox, Icon, Orbi, PhotoAvatar, PinPad, Spinner, StatusText, TopBar } from "@/components/ui";
 import { api, CallFailed, config, explorer, prepareCosign, sendCall, type ApiError } from "@/lib/client/api";
 import { device } from "@/lib/client/device";
 import { useWallet } from "@/lib/client/useWallet";
@@ -182,10 +182,9 @@ function Send() {
       {step === "stopped" && to && (
         <>
           <div className="stop-card" role="alert">
-            <Icon name="shield" size={30} />
+            <Orbi mood="stop" size={150} />
             <h1>Stop. This is not someone you trust.</h1>
           </div>
-          <img className="photo banner-photo" src="/img/scam.webp" width={900} height={900} alt="A mother puts her hand on her chest in relief while her daughter points at the phone screen." />
           <div className="center stack" style={{ gap: 4 }}>
             <h2>{to.name} is not on your list.</h2>
             <p className="muted" style={{ margin: "0 auto" }}>No money left your wallet.</p>
@@ -300,7 +299,7 @@ function Send() {
       )}
       {step === "done" && to && hash && (
         <div className="stack center" style={{ marginTop: 32, gap: 18 }}>
-          <span className="done-mark"><Icon name="check" size={40} /></span>
+          <Orbi mood="party" className="mascot-hero bob" size={150} />
           <h1>Sent</h1>
           <p style={{ margin: "0 auto" }}>
             {usd(parseUsd(amount))} to {to.name} at {new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
@@ -313,6 +312,7 @@ function Send() {
           </Link>
         </div>
       )}
+      {(step === "pick" || step === "done" || step === "stopped") && <Dock active="send" />}
     </>
   );
 }

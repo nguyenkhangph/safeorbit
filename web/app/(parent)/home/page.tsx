@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usd, USDC_UNIT } from "@safeorbit/core";
-import { Banner, Icon, PhotoAvatar, Spinner, TopBar } from "@/components/ui";
+import { Banner, Dock, Icon, Orbi, PhotoAvatar, Spinner, TopBar } from "@/components/ui";
 import { explorer } from "@/lib/client/api";
 import { useWallet } from "@/lib/client/useWallet";
 
@@ -25,10 +25,12 @@ export default function Home() {
     <>
       <TopBar />
       <div className="home-hero">
-        <img src="/img/hero.webp" width={1400} height={933} alt="" />
         <h1>Hello {dev.parentName}</h1>
+        <PhotoAvatar who="parent" size="lg" />
       </div>
       <div className="balance-card">
+        <Orbi mood={view.frozen ? "sleep" : "happy"} className="bob" size={120} />
+        <span className="label-top">Your money</span>
         <span className="money">{usd(view.balance)}</span>
         {view.frozen ? (
           <span className="chip bad" style={{ justifySelf: "start" }}><Icon name="lock" size={16} /> Locked for your safety</span>
@@ -105,6 +107,7 @@ export default function Home() {
           ))}
         </div>
       </section>
+      <Dock active="home" />
     </>
   );
 }

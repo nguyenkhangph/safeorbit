@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import { calls, encodeInvite, shortAddress, usd, type Invite } from "@safeorbit/core";
-import { ErrorBox, Icon, Spinner, TopBar, PhotoAvatar } from "@/components/ui";
+import { ErrorBox, Icon, Orbi, Spinner, TopBar, PhotoAvatar } from "@/components/ui";
 import { api, CallFailed, config, explorer, sendCall, type ApiError } from "@/lib/client/api";
 import { device, type GuardianDevice } from "@/lib/client/device";
 
@@ -172,7 +172,7 @@ function Dashboard({ g }: { g: GuardianDevice }) {
 
       {approvals.length === 0 && alerts.length === 0 && wallets.length > 0 && (
         <div className="card all-clear">
-          <img className="photo" src="/img/empty.webp" width={1200} height={900} alt="A phone resting on a sunny kitchen table next to a cup of tea." loading="lazy" />
+          <Orbi mood="happy" className="bob" size={120} />
           <h2>All clear</h2>
           <p className="muted small">No payments or new contacts are waiting for you.</p>
         </div>

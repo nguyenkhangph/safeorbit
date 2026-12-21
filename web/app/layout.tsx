@@ -4,7 +4,6 @@ import "@fontsource/atkinson-hyperlegible/700.css";
 import "@fontsource/bricolage-grotesque/700.css";
 import "@fontsource/bricolage-grotesque/800.css";
 import "./globals.css";
-import { AmbientBackground } from "@/components/Scenes";
 
 export const metadata: Metadata = {
   title: "SafeOrbit - Your money only orbits people you trust",
@@ -16,13 +15,12 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#2448c7" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#fff4e4" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className="senior">
       <body>
-        <AmbientBackground />
         <main className="shell">{children}</main>
       </body>
     </html>

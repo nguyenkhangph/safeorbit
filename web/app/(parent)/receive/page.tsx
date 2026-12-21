@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { Icon, Spinner, TopBar } from "@/components/ui";
+import { Icon, Spinner, TopBar, Dock } from "@/components/ui";
 import { useWallet } from "@/lib/client/useWallet";
 
 export default function Receive() {
@@ -27,6 +27,7 @@ export default function Receive() {
         <summary>Show the technical address</summary>
         <div className="mono">{dev.account}</div>
       </details>
+      <Dock active="receive" />
     </>
   );
 }
