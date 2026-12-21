@@ -24,6 +24,8 @@ export interface ParentDevice {
   guardianName: string;
   guardianPhone?: string;
   guardian: string;
+  /** Daily limit set by the Guardian at invite time (USD). Enforced on-chain by OZ spending_limit. */
+  dailyLimitUsd?: number;
   receipts: Receipt[];
 }
 

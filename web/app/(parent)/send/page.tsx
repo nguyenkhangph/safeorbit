@@ -4,13 +4,13 @@ import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Keypair } from "@stellar/stellar-sdk";
-import { calls, checkPin, parseUsd, usd, RULE } from "@safeorbit/core";
-import { Avatar, Banner, ErrorBox, Icon, PinPad, Spinner, StatusText, TopBar } from "@/components/ui";
+import { calls, checkPin, parseUsd, usd, RULE, USDC_UNIT } from "@safeorbit/core";
+import { Avatar, Banner, ErrorBox, Icon, PhotoAvatar, PinPad, Spinner, StatusText, TopBar } from "@/components/ui";
 import { api, CallFailed, config, explorer, prepareCosign, sendCall, type ApiError } from "@/lib/client/api";
 import { device } from "@/lib/client/device";
 import { useWallet } from "@/lib/client/useWallet";
 
-type Step = "pick" | "amount" | "pin" | "sending" | "done" | "fake" | "cosign";
+type Step = "pick" | "amount" | "confirm" | "pin" | "sending" | "done" | "fake" | "cosign" | "stopped";
 
 export default function SendPage() {
   return (
@@ -80,7 +80,7 @@ function Send() {
         }
         if (info.code) device.addReceipt({ at: new Date().toISOString(), kind: "blocked", amount: units.toString(), name: to.name, note: `${info.title} (${info.name} ${info.code})` });
         setError(info);
-        setStep("amount");
+        setStep(to.light === "red" ? "stopped" : "amount");
       }
     },
     [dev, to, amount, refresh],
@@ -114,6 +114,22 @@ function Send() {
     );
   }
 
+  const tel = view.guardianPhone ?? dev.guardianPhone;
+  const pickContact = (c: { address: string; name: string; status: "trusted" | "waiting" }) => {
+    setTo({ address: c.address, name: c.name, light: c.status === "trusted" ? "green" : "amber" });
+    setStep("amount");
+  };
+  const recentNames = [...new Set(dev.receipts.filter((r) => r.kind === "sent").map((r) => r.name))];
+  const recent = recentNames
+    .map((n) => view.contacts.find((c) => c.name === n && c.status === "trusted"))
+    .filter((c): c is NonNullable<typeof c> => Boolean(c))
+    .slice(0, 4);
+  const limit = dev.dailyLimitUsd ? BigInt(Math.round(dev.dailyLimitUsd * 100)) * (USDC_UNIT / 100n) : null;
+  const spent24 = dev.receipts
+    .filter((r) => r.kind === "sent" && Date.now() - new Date(r.at).getTime() < 24 * 3600 * 1000)
+    .reduce((a, r) => a + BigInt(r.amount ?? "0"), 0n);
+  const leftToday = limit !== null ? (limit > spent24 ? limit - spent24 : 0n) : null;
+
   const state = (l: "green" | "amber" | "red") => (l === "green" ? "trusted" : l === "amber" ? "waiting" : "unknown") as "trusted" | "waiting" | "unknown";
 
   return (
@@ -122,33 +138,90 @@ function Send() {
       {step === "pick" && (
         <>
           <h1>Who are you paying?</h1>
-          <div className="list">
+          {recent.length > 0 && (
+            <section>
+              <h2 className="section-title">Recent</h2>
+              <div className="recent-row">
+                {recent.map((c) => (
+                  <button key={c.address} onClick={() => pickContact(c)}>
+                    {c.name.startsWith(dev.guardianName) ? <PhotoAvatar who="guardian" /> : <Avatar name={c.name} state="trusted" />}
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+          <section className="stack" style={{ gap: 8 }}>
+            <h2 className="section-title">Trusted contacts</h2>
             {view.contacts.map((c) => (
-              <button
-                key={c.address}
-                className="contact"
-                onClick={() => {
-                  setTo({ address: c.address, name: c.name, light: c.status === "trusted" ? "green" : "amber" });
-                  setStep("amount");
-                }}
-              >
-                <Avatar name={c.name} state={c.status} />
-                <span className="grow stack" style={{ gap: 0 }}>
+              <button key={c.address} className={`contact contact-card ${c.status === "waiting" ? "wait" : ""}`} onClick={() => pickContact(c)}>
+                {c.name.startsWith(dev.guardianName) ? <PhotoAvatar who="guardian" /> : <Avatar name={c.name} state={c.status} />}
+                <span className="grow stack" style={{ gap: 2 }}>
                   <span style={{ fontWeight: 700 }}>{c.name}</span>
-                  <StatusText state={c.status} />
+                  {c.status === "waiting" && <span className="small" style={{ color: "var(--amber)" }}>Waiting for {dev.guardianName}</span>}
                 </span>
+                {c.status === "trusted" ? (
+                  <span className="chip ok"><Icon name="check" size={14} /> Trusted</span>
+                ) : (
+                  <span className="chip wait"><Icon name="clock" size={14} /> Waiting</span>
+                )}
                 <Icon name="chevron" className="chev" />
               </button>
             ))}
-          </div>
+          </section>
           <div className="stack">
             <Link href="/scan" className="btn btn-ghost">
-              <Icon name="scan" /> Scan a payment code
+              <Icon name="scan" /> Scan a QR code
             </Link>
             <Link href="/contacts" className="btn btn-ghost">
               <Icon name="plus" /> Add someone new
             </Link>
           </div>
+        </>
+      )}
+      {step === "stopped" && to && (
+        <>
+          <div className="stop-card" role="alert">
+            <Icon name="shield" size={30} />
+            <h1>Stop. This is not someone you trust.</h1>
+          </div>
+          <img className="photo banner-photo" src="/img/scam.webp" width={900} height={900} alt="A mother puts her hand on her chest in relief while her daughter points at the phone screen." />
+          <div className="center stack" style={{ gap: 4 }}>
+            <h2>{to.name} is not on your list.</h2>
+            <p className="muted" style={{ margin: "0 auto" }}>No money left your wallet.</p>
+          </div>
+          <ErrorBox error={error} />
+          <div className="stack">
+            {tel ? (
+              <a className="btn btn-primary" href={`tel:${tel}`}><Icon name="phone" /> Call {dev.guardianName}</a>
+            ) : (
+              <Link className="btn btn-primary" href="/home"><Icon name="home" /> Back to my wallet</Link>
+            )}
+            <button className="btn btn-ghost" onClick={() => { setStep("pick"); setError(null); setTo(null); setAmount(""); }}>
+              Choose someone else
+            </button>
+          </div>
+        </>
+      )}
+      {step === "confirm" && to && (
+        <>
+          <h1 style={{ fontSize: "1.3em" }}>Confirm payment</h1>
+          <div className="card stack" style={{ gap: 14 }}>
+            <div className="row">
+              {to.name.startsWith(dev.guardianName) ? <PhotoAvatar who="guardian" /> : <Avatar name={to.name} state="trusted" />}
+              <div className="grow">
+                <div style={{ fontWeight: 700, fontSize: "1.15em", lineHeight: 1.25 }}>You are sending {usd(parseUsd(amount))} to {to.name}</div>
+                <span className="chip ok" style={{ marginTop: 6 }}><Icon name="check" size={14} /> Trusted</span>
+              </div>
+            </div>
+            <div className="summary">
+              <div><span>Amount</span><b>{usd(parseUsd(amount))}</b></div>
+              <div><span>Fee</span><b style={{ color: "#17613a" }}>Free</b></div>
+              {leftToday !== null && <div><span>Left for 24 hours after this</span><b>{usd(leftToday > parseUsd(amount) ? leftToday - parseUsd(amount) : 0n)}</b></div>}
+            </div>
+          </div>
+          <button className="btn btn-primary" onClick={() => setStep("pin")}><Icon name="send" /> Send {usd(parseUsd(amount))}</button>
+          <button className="btn btn-ghost" onClick={() => setStep("amount")}>Change amount</button>
         </>
       )}
       {step === "amount" && to && (
@@ -181,9 +254,6 @@ function Send() {
               ))}
             </div>
           </div>
-          {error?.code && (
-            <img className="photo square-photo" src="/img/scam.webp" width={900} height={900} alt="A mother puts her hand on her chest in relief while her daughter points at the phone screen." />
-          )}
           <ErrorBox error={error} />
           <div className="stack">
             <button
@@ -193,7 +263,7 @@ function Send() {
                 try {
                   if (parseUsd(amount) <= 0n) throw new Error();
                   setError(null);
-                  setStep("pin");
+                  setStep(to.light === "green" ? "confirm" : "pin");
                 } catch {
                   setError({ code: null, title: "Check the amount", detail: "Enter an amount like 20 or 20.50." });
                 }

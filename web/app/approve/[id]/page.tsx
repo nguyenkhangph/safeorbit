@@ -4,7 +4,7 @@ import Link from "next/link";
 import { use, useEffect, useState } from "react";
 import { Keypair } from "@stellar/stellar-sdk";
 import { calls, usd } from "@safeorbit/core";
-import { ErrorBox, Spinner, TopBar } from "@/components/ui";
+import { Avatar, ErrorBox, Icon, Spinner, TopBar } from "@/components/ui";
 import { api, CallFailed, completeCosign, config, explorer, sendCall, type ApiError } from "@/lib/client/api";
 import { device } from "@/lib/client/device";
 
@@ -79,10 +79,14 @@ export default function Approve({ params }: { params: Promise<{ id: string }> })
       <div className="card stack">
         <img className="photo banner-photo" src="/img/cosign.webp" width={900} height={900} alt="An older hand and a younger hand rest on the same phone." />
         <h1>{a.kind === "fast_track" ? `${a.parentName} added a new contact` : `${a.parentName} wants to send ${usd(a.amount ?? "0")}`}</h1>
-        <p>
-          {a.kind === "fast_track" ? "New contact: " : "To: "}
-          <b>{a.payeeName}</b>
-        </p>
+        <div className="contact-card wait row">
+          <Avatar name={a.payeeName} state="waiting" />
+          <div className="grow">
+            <div className="small muted">{a.kind === "fast_track" ? "New contact" : "Payment to"}</div>
+            <div style={{ fontWeight: 700, fontSize: "1.1em" }}>{a.payeeName}</div>
+          </div>
+          <span className="chip wait"><Icon name="clock" size={14} /> Waiting</span>
+        </div>
         <details>
           <summary>Address</summary>
           <div className="mono">{a.payee}</div>
@@ -99,12 +103,13 @@ export default function Approve({ params }: { params: Promise<{ id: string }> })
           </div>
         ) : (
           <>
-            <button className="btn btn-green" disabled={!mine || busy} onClick={approve}>
-              {busy ? "Approving..." : "Approve"}
+            <button className="btn btn-primary" disabled={!mine || busy} onClick={approve}>
+              <Icon name="check" /> {busy ? "Approving..." : "Approve now"}
             </button>
-            <button className="btn btn-ghost" disabled={!mine || busy} onClick={reject}>
-              Reject
+            <button className="btn btn-ghost" style={{ color: "var(--alarm)" }} disabled={!mine || busy} onClick={reject}>
+              <Icon name="x" /> Decline
             </button>
+            <p className="small muted center" style={{ margin: "0 auto" }}>Only approve people {a.parentName} told you about.</p>
           </>
         )}
         <Link href="/guardian" className="small">Guardian dashboard</Link>

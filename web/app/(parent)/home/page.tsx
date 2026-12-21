@@ -1,53 +1,73 @@
 "use client";
 import Link from "next/link";
-import { usd } from "@safeorbit/core";
-import { Banner, Icon, Orbit, Spinner, TopBar } from "@/components/ui";
+import { usd, USDC_UNIT } from "@safeorbit/core";
+import { Banner, Icon, PhotoAvatar, Spinner, TopBar } from "@/components/ui";
 import { explorer } from "@/lib/client/api";
 import { useWallet } from "@/lib/client/useWallet";
+
+const DAY_MS = 24 * 3600 * 1000;
 
 export default function Home() {
   const { dev, view } = useWallet();
   if (!dev || !view) return <Spinner label="Loading your wallet" />;
   const tel = view.guardianPhone ?? dev.guardianPhone;
+
+  // The limit itself is enforced on-chain (OZ spending_limit, rolling ~24h window).
+  // This meter is a local estimate from this phone's own receipts.
+  const limit = dev.dailyLimitUsd ? BigInt(Math.round(dev.dailyLimitUsd * 100)) * (USDC_UNIT / 100n) : null;
+  const spent = dev.receipts
+    .filter((r) => r.kind === "sent" && Date.now() - new Date(r.at).getTime() < DAY_MS)
+    .reduce((a, r) => a + BigInt(r.amount ?? "0"), 0n);
+  const left = limit !== null ? (limit > spent ? limit - spent : 0n) : null;
+  const pct = limit ? Number((left! * 100n) / limit) : 0;
+
   return (
     <>
       <TopBar />
+      <div className="home-hero">
+        <img src="/img/hero.webp" width={1400} height={933} alt="" />
+        <h1>Hello {dev.parentName}</h1>
+      </div>
+      <div className="balance-card">
+        <span className="money">{usd(view.balance)}</span>
+        {view.frozen ? (
+          <span className="chip bad" style={{ justifySelf: "start" }}><Icon name="lock" size={16} /> Locked for your safety</span>
+        ) : left !== null && limit !== null ? (
+          <>
+            <span className="small muted">
+              You can still spend <b style={{ color: "var(--ink)" }}>{usd(left)}</b> of {usd(limit)} in 24 hours
+            </span>
+            <div className="meter" role="img" aria-label={`${pct}% of today's limit left`}><span style={{ width: `${pct}%` }} /></div>
+          </>
+        ) : (
+          <span className="small muted">in US dollars</span>
+        )}
+      </div>
       {view.frozen && (
         <Banner tone="red" icon="lock">
           Your wallet is locked for your safety. Only {dev.guardianName} can unlock it.
         </Banner>
       )}
-      {view.frozen && (
-        <img className="photo banner-photo" src="/img/freeze.webp" width={900} height={900} alt="A closed wallet and a phone resting on the kitchen table." />
-      )}
-      <Orbit
-        locked={view.frozen}
-        people={view.contacts.map((c) => ({ name: c.name, state: c.status }))}
-        center={
-          <>
-            <span className="orbit-caption">Hello {dev.parentName}</span>
-            <span className="money">{usd(view.balance)}</span>
-            <span className="orbit-caption">in US dollars</span>
-          </>
-        }
-      />
       <nav className="actions" aria-label="Wallet actions">
         <Link className="tile primary" href="/send">
           <Icon name="send" size={30} /> Send money
         </Link>
         <Link className="tile secondary" href="/receive">
-          <Icon name="receive" size={30} /> Get paid
+          <Icon name="receive" size={30} /> Receive
         </Link>
-        {tel ? (
-          <a className="tile secondary tile-wide" href={`tel:${tel}`}>
-            <Icon name="phone" /> Call {dev.guardianName}
-          </a>
-        ) : (
-          <Link className="tile secondary tile-wide" href="/contacts">
-            <Icon name="users" /> My trusted people
-          </Link>
-        )}
       </nav>
+      <div className="guardian-row">
+        <PhotoAvatar who="guardian" />
+        <div className="grow">
+          <div className="small muted">Your Guardian</div>
+          <div style={{ fontWeight: 700, fontSize: "1.1em" }}>{dev.guardianName}</div>
+        </div>
+        {tel ? (
+          <a className="btn btn-ghost" href={`tel:${tel}`}><Icon name="phone" size={20} /> Call</a>
+        ) : (
+          <Link className="btn btn-ghost" href="/contacts"><Icon name="users" size={20} /> People</Link>
+        )}
+      </div>
       {view.approvals.length > 0 && (
         <Banner tone="amber" icon="clock">
           Waiting for {dev.guardianName}: {view.approvals.map((a) => a.payeeName).join(", ")}
@@ -55,15 +75,15 @@ export default function Home() {
       )}
       <section>
         <div className="row" style={{ marginBottom: 4 }}>
-          <h2 className="grow">Recent activity</h2>
-          {tel && <Link href="/contacts" className="small">Trusted people</Link>}
+          <h2 className="grow">Recent</h2>
+          <Link href="/contacts" className="small">Trusted people</Link>
         </div>
         {dev.receipts.length === 0 && <p className="muted">Nothing yet.</p>}
         <div className="list">
           {dev.receipts.map((r, i) => (
-            <div className="receipt" key={i}>
-              <span className={`avatar ${r.kind === "blocked" ? "unknown" : ""}`} aria-hidden="true">
-                <Icon name={r.kind === "sent" ? "send" : r.kind === "received" ? "receive" : r.kind === "blocked" ? "x" : "check"} size={20} />
+            <div className={`receipt ${r.kind === "blocked" ? "bad" : ""}`} key={i}>
+              <span className={`ico-tile ${r.kind === "blocked" ? "bad" : r.kind === "received" ? "ok" : ""}`} aria-hidden="true">
+                <Icon name={r.kind === "sent" ? "send" : r.kind === "received" ? "receive" : r.kind === "blocked" ? "shield" : "check"} size={20} />
               </span>
               <div className="grow">
                 <div className="what">
@@ -74,7 +94,6 @@ export default function Home() {
                 </div>
                 <div className="small muted">
                   {new Date(r.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
-                  {r.note ? `. ${r.note}` : ""}
                 </div>
                 {r.hash && (
                   <a className="small" href={explorer(r.hash)} target="_blank" rel="noreferrer">

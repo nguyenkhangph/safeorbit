@@ -62,6 +62,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
         guardianName: inv.guardianName,
         guardianPhone: inv.guardianPhone,
         guardian: inv.guardian,
+        dailyLimitUsd: inv.dailyLimitUsd,
         receipts: [{ at: new Date().toISOString(), kind: "contact", name: "Wallet created", hash: r.createTx }],
       });
       setTook(Math.round((performance.now() - t0) / 1000));
@@ -78,10 +79,13 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
       {step === "welcome" && (
         <div className="card stack">
           <img className="photo banner-photo" src="/img/invite.webp" width={1200} height={800} alt="A daughter hands her mother a phone at the kitchen table; both are smiling." />
+          <div className="steps" aria-label="Step 1 of 3"><span className="on" /><span /><span /></div>
           <h1>{inv.guardianName} made a safe wallet for you</h1>
-          <p>
-            Money can only go to people you trust. Daily limit: <b>{usd(BigInt(Math.round(inv.dailyLimitUsd * 100)) * (USDC_UNIT / 100n))}</b>.
-          </p>
+          <div className="checks">
+            <div><span className="dot"><Icon name="check" size={16} /></span> Only trusted people can be paid</div>
+            <div><span className="dot"><Icon name="check" size={16} /></span> Daily limit {usd(BigInt(Math.round(inv.dailyLimitUsd * 100)) * (USDC_UNIT / 100n))}</div>
+            <div><span className="dot"><Icon name="check" size={16} /></span> No passwords to remember</div>
+          </div>
           <p className="muted small">Trusted: {[`${inv.guardianName} (Guardian)`, ...inv.contacts.map((c) => c.name)].join(", ")}</p>
           <label className="label" htmlFor="pname">What should we call you?</label>
           <input id="pname" className="input" placeholder="Mom" value={name} onChange={(e) => setName(e.target.value)} />

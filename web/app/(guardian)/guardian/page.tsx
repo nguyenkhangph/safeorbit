@@ -179,16 +179,16 @@ function Dashboard({ g }: { g: GuardianDevice }) {
       )}
 
       {approvals.length > 0 && (
-        <div className="card stack">
-          <h2>Waiting for you</h2>
+        <div className="waiting-card">
+          <h2 className="row" style={{ gap: 8 }}><Icon name="clock" /> Waiting for you</h2>
           {approvals.map((a) => (
-            <Link key={a.id} href={`/approve/${a.id}`} className="contact">
-              <span className="avatar waiting" aria-hidden="true"><Icon name="clock" size={20} /></span>
-              <span className="grow" style={{ fontWeight: 700 }}>
-                {a.kind === "fast_track" ? `Approve new contact: ${a.payeeName}` : `Approve ${a.amount ? usd(a.amount) : ""} to ${a.payeeName}`}
+            <div key={a.id} className="item">
+              <span className="grow">
+                <span className="small muted" style={{ display: "block" }}>{a.kind === "fast_track" ? "Approve new contact" : `Approve ${a.amount ? usd(a.amount) : ""} payment to`}</span>
+                <span style={{ fontWeight: 700 }}>{a.payeeName}</span>
               </span>
-              <Icon name="chevron" className="chev" />
-            </Link>
+              <Link className="btn btn-primary" href={`/approve/${a.id}`}>Review</Link>
+            </div>
           ))}
         </div>
       )}
@@ -198,7 +198,7 @@ function Dashboard({ g }: { g: GuardianDevice }) {
           <div className="row">
             <PhotoAvatar who="parent" />
             <h2 className="grow">{w.parentName ?? "Parent"}&apos;s wallet</h2>
-            <span className={`pill ${w.frozen ? "red" : ""}`}>{w.frozen ? "Locked" : "Active"}</span>
+            <span className={`chip ${w.frozen ? "bad" : "ok"}`}>{w.frozen ? <><Icon name="lock" size={14} /> Locked</> : "Active"}</span>
           </div>
           <div className="money" style={{ fontSize: "2.2em" }}>{usd(w.balance)}</div>
           <div className="small muted">{w.contacts.length} trusted contacts</div>
@@ -207,7 +207,7 @@ function Dashboard({ g }: { g: GuardianDevice }) {
               {busy === `unfreeze:${w.account}` ? "Unlocking..." : "Unlock wallet (only you can)"}
             </button>
           ) : (
-            <button className="btn btn-danger" disabled={!!busy} onClick={() => act("Locked the wallet", w.account, "freeze")}>
+            <button className="btn btn-danger-outline" disabled={!!busy} onClick={() => act("Locked the wallet", w.account, "freeze")}>
               <Icon name="lock" />
               {busy === `freeze:${w.account}` ? "Locking..." : "Emergency lock"}
             </button>

@@ -28,10 +28,12 @@ export default function Landing() {
       </figure>
       <div className="stack" style={{ gap: 14 }}>
         <h1>Your money only orbits people you trust.</h1>
-        <p className="muted">
-          A family wallet for parents. Payments go only to trusted contacts. New contacts wait until a family Guardian
-          approves them. If someone pressures you, a second PIN quietly locks everything.
-        </p>
+        <p className="muted">A safer, simpler wallet for parents and the family who looks out for them.</p>
+      </div>
+      <div className="features">
+        <div className="feature"><span className="ico-tile"><Icon name="shield" size={20} /></span> Pays only people you trust</div>
+        <div className="feature"><span className="ico-tile"><Icon name="users" size={20} /></span> New people wait for family</div>
+        <div className="feature"><span className="ico-tile"><Icon name="lock" size={20} /></span> A secret PIN locks everything</div>
       </div>
       <div className="stack">
         {hasWallet && (
@@ -43,10 +45,11 @@ export default function Landing() {
           <Icon name="shield" /> {isGuardian ? "Guardian dashboard" : "Set this up for a parent"}
         </Link>
       </div>
-      <p className="small muted">
-        Got an invite link from your family? Open it on your phone. That is all you need. This is a Stellar testnet demo
-        with test money.
-      </p>
+      <details>
+        <summary>I got an invite link</summary>
+        <p className="small muted">Open the link from your family on your phone. That is all you need: no passwords, no app store.</p>
+      </details>
+      <p className="small muted">Stellar testnet demo with test money.</p>
     </>
   );
 }
