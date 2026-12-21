@@ -61,6 +61,9 @@ importers:
       '@fontsource/atkinson-hyperlegible':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource/bricolage-grotesque':
+        specifier: ^5.3.2
+        version: 5.3.2
       '@openzeppelin/relayer-plugin-channels':
         specifier: 0.21.1
         version: 0.21.1
@@ -295,6 +298,9 @@ packages:
 
   '@fontsource/atkinson-hyperlegible@5.3.1':
     resolution: {integrity: sha512-esxZKkqE3WrZbMCaOnuFD4wJQZAfB53M2q9KRgAKrE1lQl6ZOyLwfK7sl6Jw/ZWwRnCOF65SY4NksVCAhRXA9Q==}
+
+  '@fontsource/bricolage-grotesque@5.3.2':
+    resolution: {integrity: sha512-ia4eZsujU4HLVZ757OHCnggKmPxS2w1HBOqhen3EmSD32nzj7Wowteexg3yH4WJboK2pJhjDq8YXwVma5ao4iQ==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -1220,6 +1226,8 @@ snapshots:
       '@noble/hashes': 2.5.1
 
   '@fontsource/atkinson-hyperlegible@5.3.1': {}
+
+  '@fontsource/bricolage-grotesque@5.3.2': {}
 
   '@img/colour@1.1.0':
     optional: true

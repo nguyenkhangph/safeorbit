@@ -77,6 +77,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
       <TopBar />
       {step === "welcome" && (
         <div className="card stack">
+          <img className="photo banner-photo" src="/img/invite.webp" width={1200} height={800} alt="A daughter hands her mother a phone at the kitchen table; both are smiling." />
           <h1>{inv.guardianName} made a safe wallet for you</h1>
           <p>
             Money can only go to people you trust. Daily limit: <b>{usd(BigInt(Math.round(inv.dailyLimitUsd * 100)) * (USDC_UNIT / 100n))}</b>.

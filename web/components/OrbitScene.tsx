@@ -14,10 +14,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
-const PINE = 0x155e4b;
-const PINE_LIGHT = 0x3f8f77;
+const COBALT = 0x2448c7;
+const BUTTER = 0xe0b23a;
 const AMBER = 0xd98a00;
-const ALARM = 0xb42318;
+const ALARM = 0xc8102e;
 
 function labelSprite(text: string, color: string, bg: string, size = 128): THREE.Sprite {
   const c = document.createElement("canvas");
@@ -139,11 +139,11 @@ export default function OrbitScene({ variant, className, fallback = null }: { va
       const core = track(
         new THREE.Mesh(
           new THREE.SphereGeometry(0.62, 64, 64),
-          new THREE.MeshPhysicalMaterial({ color: PINE, roughness: 0.35, clearcoat: 0.6, emissive: PINE, emissiveIntensity: 0.15 }),
+          new THREE.MeshPhysicalMaterial({ color: COBALT, roughness: 0.35, clearcoat: 0.6, emissive: COBALT, emissiveIntensity: 0.15 }),
         ),
       );
       world.add(core);
-      const halo = track(new THREE.Mesh(new THREE.SphereGeometry(0.9, 48, 48), new THREE.MeshBasicMaterial({ color: PINE_LIGHT, transparent: true, opacity: 0.12 })));
+      const halo = track(new THREE.Mesh(new THREE.SphereGeometry(0.9, 48, 48), new THREE.MeshBasicMaterial({ color: BUTTER, transparent: true, opacity: 0.12 })));
       world.add(halo);
       const me = track(labelSprite("Mom", "#ffffff", "rgba(0,0,0,0)", 256));
       me.scale.set(0.95, 0.95, 1);
@@ -151,10 +151,10 @@ export default function OrbitScene({ variant, className, fallback = null }: { va
 
       // The trust orbit.
       const orbitR = 2.15;
-      const main = track(ring(orbitR, PINE, 0.55, 0.016));
+      const main = track(ring(orbitR, COBALT, 0.55, 0.016));
       tilt.add(main);
-      tilt.add(track(ring(orbitR + 0.32, PINE, 0.14, 0.006)));
-      tilt.add(track(ring(orbitR - 0.42, PINE, 0.1, 0.006)));
+      tilt.add(track(ring(orbitR + 0.32, COBALT, 0.14, 0.006)));
+      tilt.add(track(ring(orbitR - 0.42, COBALT, 0.1, 0.006)));
 
       // Family on the orbit.
       const family: Array<[string, number]> = [["A", 0], ["E", 2.1], ["P", 4.2]];
@@ -162,7 +162,7 @@ export default function OrbitScene({ variant, className, fallback = null }: { va
         const g = new THREE.Group();
         const ball = new THREE.Mesh(
           new THREE.SphereGeometry(0.26, 40, 40),
-          new THREE.MeshPhysicalMaterial({ color: PINE_LIGHT, roughness: 0.3, clearcoat: 0.8 }),
+          new THREE.MeshPhysicalMaterial({ color: BUTTER, roughness: 0.3, clearcoat: 0.8 }),
         );
         g.add(ball);
         const lab = labelSprite(name, "#ffffff", "rgba(0,0,0,0)");
@@ -189,7 +189,7 @@ export default function OrbitScene({ variant, className, fallback = null }: { va
       tilt.add(flash);
       stranger = { obj: sg, ringFlash: flash };
 
-      world.add(track(dust(220, 4.2, PINE, 0.045, 0.4, 1.5)));
+      world.add(track(dust(220, 4.2, COBALT, 0.045, 0.4, 1.5)));
       world.add(track(dust(36, 3.8, AMBER, 0.07, 0.65, 1.5)));
     } else {
       // Ambient background: a large, slow, off-center ring system.
@@ -197,8 +197,8 @@ export default function OrbitScene({ variant, className, fallback = null }: { va
       tilt.position.set(2.6, 1.6, -2);
       tilt.rotation.set(-1.05, 0.35, 0);
       world.add(tilt);
-      for (const [r, o] of [[3.2, 0.22], [4.3, 0.12], [5.6, 0.07]] as const) tilt.add(track(ring(r, PINE, o, 0.01)));
-      world.add(track(dust(200, 9, PINE, 0.05, 0.18, 0)));
+      for (const [r, o] of [[3.2, 0.22], [4.3, 0.12], [5.6, 0.07]] as const) tilt.add(track(ring(r, COBALT, o, 0.01)));
+      world.add(track(dust(200, 9, COBALT, 0.05, 0.18, 0)));
     }
 
     // Pointer parallax (hero only).

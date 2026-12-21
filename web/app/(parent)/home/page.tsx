@@ -17,6 +17,9 @@ export default function Home() {
           Your wallet is locked for your safety. Only {dev.guardianName} can unlock it.
         </Banner>
       )}
+      {view.frozen && (
+        <img className="photo banner-photo" src="/img/freeze.webp" width={900} height={900} alt="A closed wallet and a phone resting on the kitchen table." />
+      )}
       <Orbit
         locked={view.frozen}
         people={view.contacts.map((c) => ({ name: c.name, state: c.status }))}

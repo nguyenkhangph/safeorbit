@@ -181,6 +181,9 @@ function Send() {
               ))}
             </div>
           </div>
+          {error?.code && (
+            <img className="photo square-photo" src="/img/scam.webp" width={900} height={900} alt="A mother puts her hand on her chest in relief while her daughter points at the phone screen." />
+          )}
           <ErrorBox error={error} />
           <div className="stack">
             <button

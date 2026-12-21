@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import { calls, encodeInvite, shortAddress, usd, type Invite } from "@safeorbit/core";
-import { ErrorBox, Icon, Spinner, TopBar } from "@/components/ui";
+import { ErrorBox, Icon, Spinner, TopBar, PhotoAvatar } from "@/components/ui";
 import { api, CallFailed, config, explorer, sendCall, type ApiError } from "@/lib/client/api";
 import { device, type GuardianDevice } from "@/lib/client/device";
 
@@ -161,9 +161,22 @@ function Dashboard({ g }: { g: GuardianDevice }) {
       ))}
 
       <div className="card stack">
-        <h1>Hi {g.name}</h1>
-        <p className="muted small">Guardian ID {shortAddress(me.publicKey())}</p>
+        <div className="guardian-strip">
+          <PhotoAvatar who="guardian" size="lg" />
+          <div className="grow">
+            <h1>Hi {g.name}</h1>
+            <p className="muted small">Guardian ID {shortAddress(me.publicKey())}</p>
+          </div>
+        </div>
       </div>
+
+      {approvals.length === 0 && alerts.length === 0 && wallets.length > 0 && (
+        <div className="card all-clear">
+          <img className="photo" src="/img/empty.webp" width={1200} height={900} alt="A phone resting on a sunny kitchen table next to a cup of tea." loading="lazy" />
+          <h2>All clear</h2>
+          <p className="muted small">No payments or new contacts are waiting for you.</p>
+        </div>
+      )}
 
       {approvals.length > 0 && (
         <div className="card stack">
@@ -183,6 +196,7 @@ function Dashboard({ g }: { g: GuardianDevice }) {
       {wallets.map((w) => (
         <div key={w.account} className="card stack">
           <div className="row">
+            <PhotoAvatar who="parent" />
             <h2 className="grow">{w.parentName ?? "Parent"}&apos;s wallet</h2>
             <span className={`pill ${w.frozen ? "red" : ""}`}>{w.frozen ? "Locked" : "Active"}</span>
           </div>

@@ -49,8 +49,8 @@ export function Icon({ name, size = 24, className }: { name: IconName; size?: nu
 export function OrbitMark({ size = 30 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <circle cx="16" cy="16" r="12" fill="none" stroke="var(--pine)" strokeWidth="2.5" />
-      <circle cx="16" cy="16" r="5" fill="var(--pine)" />
+      <circle cx="16" cy="16" r="12" fill="none" stroke="var(--brand)" strokeWidth="2.5" />
+      <circle cx="16" cy="16" r="5" fill="var(--brand)" />
       <circle cx="26.4" cy="10" r="3.2" fill="var(--amber)" stroke="var(--paper)" strokeWidth="1.5" />
     </svg>
   );
@@ -114,6 +114,15 @@ export function Avatar({ name, state = "trusted" }: { name: string; state?: "tru
   );
 }
 
+/** Portrait avatar for the two people the demo family is built around. */
+export function PhotoAvatar({ who, size = "md" }: { who: "parent" | "guardian"; size?: "md" | "lg" }) {
+  return (
+    <span className={`avatar photo-avatar ${who === "parent" ? "parent" : ""} ${size === "lg" ? "lg" : ""}`} aria-hidden="true">
+      <img src={`/img/${who}.webp`} alt="" width={128} height={128} loading="lazy" />
+    </span>
+  );
+}
+
 export function StatusText({ state }: { state: "trusted" | "waiting" | "unknown" }) {
   const map = {
     trusted: { icon: "check" as const, text: "Trusted" },
@@ -148,7 +157,7 @@ export function Orbit({
   return (
     <div className={`orbit ${locked ? "locked" : ""}`} role="group" aria-label={summary}>
       <svg viewBox="0 0 100 100" aria-hidden="true">
-        <circle className="ring" cx="50" cy="50" r={r} fill="none" stroke="var(--pine)" strokeOpacity={locked ? 1 : 0.35} strokeWidth="0.8" strokeDasharray={locked ? "2 1.6" : undefined} />
+        <circle className="ring" cx="50" cy="50" r={r} fill="none" stroke="var(--brand)" strokeOpacity={locked ? 1 : 0.35} strokeWidth="0.8" strokeDasharray={locked ? "2 1.6" : undefined} />
         <circle cx="50" cy="50" r={r - 9} fill="var(--surface)" stroke="var(--line)" strokeWidth="0.5" />
         {shown.map((p, i) => {
           const a = (-90 + (360 / Math.max(shown.length, 1)) * i) * (Math.PI / 180);
@@ -157,7 +166,7 @@ export function Orbit({
           const waiting = p.state === "waiting";
           return (
             <g key={`${p.name}-${i}`}>
-              <circle cx={x} cy={y} r="6.2" fill={waiting ? "var(--amber-wash)" : "var(--pine)"} stroke={waiting ? "var(--amber)" : "var(--paper)"} strokeWidth="1" strokeDasharray={waiting ? "1.4 1" : undefined} />
+              <circle cx={x} cy={y} r="6.2" fill={waiting ? "var(--amber-wash)" : "var(--brand)"} stroke={waiting ? "var(--amber)" : "var(--paper)"} strokeWidth="1" strokeDasharray={waiting ? "1.4 1" : undefined} />
               <text x={x} y={y + 1.6} textAnchor="middle" fontSize="4.4" fontWeight="700" fill={waiting ? "var(--amber)" : "#fff"} fontFamily="inherit">
                 {initials(p.name)}
               </text>

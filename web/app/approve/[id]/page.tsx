@@ -77,6 +77,7 @@ export default function Approve({ params }: { params: Promise<{ id: string }> })
     <>
       <TopBar />
       <div className="card stack">
+        <img className="photo banner-photo" src="/img/cosign.webp" width={900} height={900} alt="An older hand and a younger hand rest on the same phone." />
         <h1>{a.kind === "fast_track" ? `${a.parentName} added a new contact` : `${a.parentName} wants to send ${usd(a.amount ?? "0")}`}</h1>
         <p>
           {a.kind === "fast_track" ? "New contact: " : "To: "}

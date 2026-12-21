@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^5.3.1",
+    "@fontsource/bricolage-grotesque": "^5.3.2",
     "@openzeppelin/relayer-plugin-channels": "0.21.1",
     "@safeorbit/core": "workspace:*",
     "@stellar/stellar-sdk": "17.4.0",
