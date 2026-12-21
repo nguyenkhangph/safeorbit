@@ -1,8 +1,7 @@
 "use client";
-import Link from "next/link";
 import { useState } from "react";
 import { calls, isPlainAddress, RULE } from "@safeorbit/core";
-import { ErrorBox, Light, Spinner, TopBar } from "@/components/ui";
+import { Avatar, Banner, ErrorBox, Icon, Spinner, StatusText, TopBar } from "@/components/ui";
 import { api, CallFailed, config, explorer, sendCall, type ApiError } from "@/lib/client/api";
 import { device } from "@/lib/client/device";
 import { useWallet } from "@/lib/client/useWallet";
@@ -43,31 +42,37 @@ export default function Contacts() {
 
   return (
     <>
-      <TopBar right={<Link href="/home" className="toggle">Back</Link>} />
-      <h1>Trusted contacts</h1>
-      {view.contacts.map((c) => (
-        <div key={c.address} className="contact">
-          <Light color={c.status === "trusted" ? "green" : "amber"} />
-          <span className="grow">{c.name}</span>
-          {c.status === "waiting" && <span className="pill">Waiting</span>}
-        </div>
-      ))}
-      <div className="card stack">
-        <h2>Add a new contact</h2>
-        <input className="input" placeholder="Name, e.g. Plumber Joe" value={name} onChange={(e) => setName(e.target.value)} />
-        <input className="input mono" placeholder="Their address (G...)" value={address} onChange={(e) => setAddress(e.target.value)} />
+      <TopBar back="/home" />
+      <h1>Your trusted people</h1>
+      <div className="list">
+        {view.contacts.map((c) => (
+          <div key={c.address} className="contact" style={{ cursor: "default" }}>
+            <Avatar name={c.name} state={c.status} />
+            <span className="grow stack" style={{ gap: 0 }}>
+              <span style={{ fontWeight: 700 }}>{c.name}</span>
+              <StatusText state={c.status} />
+            </span>
+          </div>
+        ))}
+      </div>
+      <section className="card stack">
+        <h2>Add someone new</h2>
+        <p className="small muted">For your safety, new people wait until {dev.guardianName} approves them.</p>
+        <label className="label" htmlFor="cname">Their name</label>
+        <input id="cname" className="input" placeholder="Plumber Joe" value={name} onChange={(e) => setName(e.target.value)} />
+        <label className="label" htmlFor="caddr">Their payment address</label>
+        <input id="caddr" className="input mono" placeholder="G..." value={address} onChange={(e) => setAddress(e.target.value)} />
         <ErrorBox error={error} />
         <button className="btn btn-primary" disabled={busy} onClick={add}>
-          {busy ? "Adding..." : "Add contact"}
+          <Icon name="plus" /> {busy ? "Adding..." : "Add and ask for approval"}
         </button>
-        <p className="small muted">For your safety, new contacts wait until {dev.guardianName} approves them.</p>
         {done && (
-          <div className="banner green small">
+          <Banner tone="green" icon="check">
             Added. {dev.guardianName} has been asked to approve.{" "}
             <a href={explorer(done)} target="_blank" rel="noreferrer">Receipt</a>
-          </div>
+          </Banner>
         )}
-      </div>
+      </section>
     </>
   );
 }

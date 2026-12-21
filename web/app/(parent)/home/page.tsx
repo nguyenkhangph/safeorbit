@@ -1,65 +1,88 @@
 "use client";
 import Link from "next/link";
 import { usd } from "@safeorbit/core";
-import { Spinner, TopBar } from "@/components/ui";
+import { Banner, Icon, Orbit, Spinner, TopBar } from "@/components/ui";
 import { explorer } from "@/lib/client/api";
 import { useWallet } from "@/lib/client/useWallet";
 
 export default function Home() {
   const { dev, view } = useWallet();
-  if (!dev || !view) return <Spinner />;
+  if (!dev || !view) return <Spinner label="Loading your wallet" />;
   const tel = view.guardianPhone ?? dev.guardianPhone;
   return (
     <>
       <TopBar />
       {view.frozen && (
-        <div className="banner red" role="status">
-          🔒 Your wallet is locked for your safety. {dev.guardianName} can unlock it.
-        </div>
+        <Banner tone="red" icon="lock">
+          Your wallet is locked for your safety. Only {dev.guardianName} can unlock it.
+        </Banner>
       )}
-      <div className="card stack center">
-        <div className="muted">Hello {dev.parentName}, you have</div>
-        <div className="balance">{usd(view.balance)}</div>
-        <div className="small muted">USD (USDC)</div>
-      </div>
-      <div className="big3">
-        <Link className="btn btn-primary" href="/send">
-          <span className="icon">➤</span> Send
+      <Orbit
+        locked={view.frozen}
+        people={view.contacts.map((c) => ({ name: c.name, state: c.status }))}
+        center={
+          <>
+            <span className="orbit-caption">Hello {dev.parentName}</span>
+            <span className="money">{usd(view.balance)}</span>
+            <span className="orbit-caption">in US dollars</span>
+          </>
+        }
+      />
+      <nav className="actions" aria-label="Wallet actions">
+        <Link className="tile primary" href="/send">
+          <Icon name="send" size={30} /> Send money
         </Link>
-        <Link className="btn btn-ghost" href="/receive">
-          <span className="icon">↓</span> Receive
+        <Link className="tile secondary" href="/receive">
+          <Icon name="receive" size={30} /> Get paid
         </Link>
-        <a className="btn btn-ghost" href={tel ? `tel:${tel}` : "#"} aria-disabled={!tel}>
-          <span className="icon">📞</span> Call {dev.guardianName}
-        </a>
-      </div>
+        {tel ? (
+          <a className="tile secondary tile-wide" href={`tel:${tel}`}>
+            <Icon name="phone" /> Call {dev.guardianName}
+          </a>
+        ) : (
+          <Link className="tile secondary tile-wide" href="/contacts">
+            <Icon name="users" /> My trusted people
+          </Link>
+        )}
+      </nav>
       {view.approvals.length > 0 && (
-        <div className="banner amber small">Waiting for {dev.guardianName}: {view.approvals.map((a) => a.payeeName).join(", ")}</div>
+        <Banner tone="amber" icon="clock">
+          Waiting for {dev.guardianName}: {view.approvals.map((a) => a.payeeName).join(", ")}
+        </Banner>
       )}
-      <div className="card">
-        <div className="row" style={{ marginBottom: 8 }}>
+      <section>
+        <div className="row" style={{ marginBottom: 4 }}>
           <h2 className="grow">Recent activity</h2>
-          <Link href="/contacts" className="small">Contacts</Link>
+          {tel && <Link href="/contacts" className="small">Trusted people</Link>}
         </div>
-        {dev.receipts.length === 0 && <div className="muted small">Nothing yet.</div>}
-        {dev.receipts.map((r, i) => (
-          <div className="receipt" key={i}>
-            <div>
-              {r.kind === "sent" && `Sent ${usd(r.amount ?? "0")} to ${r.name}`}
-              {r.kind === "blocked" && `Blocked: ${usd(r.amount ?? "0")} to ${r.name}`}
-              {r.kind === "contact" && r.name}
-              {r.kind === "received" && `Received ${usd(r.amount ?? "0")} from ${r.name}`}
-              <span className="muted"> at {new Date(r.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
+        {dev.receipts.length === 0 && <p className="muted">Nothing yet.</p>}
+        <div className="list">
+          {dev.receipts.map((r, i) => (
+            <div className="receipt" key={i}>
+              <span className={`avatar ${r.kind === "blocked" ? "unknown" : ""}`} aria-hidden="true">
+                <Icon name={r.kind === "sent" ? "send" : r.kind === "received" ? "receive" : r.kind === "blocked" ? "x" : "check"} size={20} />
+              </span>
+              <div className="grow">
+                <div className="what">
+                  {r.kind === "sent" && `Sent ${usd(r.amount ?? "0")} to ${r.name}`}
+                  {r.kind === "blocked" && `Stopped ${usd(r.amount ?? "0")} to ${r.name}`}
+                  {r.kind === "contact" && r.name}
+                  {r.kind === "received" && `Received ${usd(r.amount ?? "0")} from ${r.name}`}
+                </div>
+                <div className="small muted">
+                  {new Date(r.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                  {r.note ? `. ${r.note}` : ""}
+                </div>
+                {r.hash && (
+                  <a className="small" href={explorer(r.hash)} target="_blank" rel="noreferrer">
+                    Receipt on the public ledger
+                  </a>
+                )}
+              </div>
             </div>
-            {r.note && <div className="small muted">{r.note}</div>}
-            {r.hash && (
-              <a className="small" href={explorer(r.hash)} target="_blank" rel="noreferrer">
-                Receipt on the public ledger
-              </a>
-            )}
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      </section>
     </>
   );
 }

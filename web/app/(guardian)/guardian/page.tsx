@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import { calls, encodeInvite, shortAddress, usd, type Invite } from "@safeorbit/core";
-import { ErrorBox, Spinner, TopBar } from "@/components/ui";
+import { ErrorBox, Icon, Spinner, TopBar } from "@/components/ui";
 import { api, CallFailed, config, explorer, sendCall, type ApiError } from "@/lib/client/api";
 import { device, type GuardianDevice } from "@/lib/client/device";
 
@@ -143,9 +143,11 @@ function Dashboard({ g }: { g: GuardianDevice }) {
   return (
     <>
       {alerts.map((a) => (
-        <div key={a.id} className="banner red flash stack" role="alert">
-          <div>🚨 Possible coercion. The wallet was locked with the emergency PIN.</div>
-          <div className="small" style={{ fontWeight: 400 }}>
+        <div key={a.id} className="alarm" role="alert">
+          <div className="row" style={{ fontWeight: 700, fontSize: "1.1em" }}>
+            <Icon name="alert" size={28} /> Possible coercion. The wallet was locked with the emergency PIN.
+          </div>
+          <div>
             Someone tried to send {a.amount ? usd(a.amount) : "money"} to {a.attemptedPayeeName ?? "an unknown person"} at{" "}
             <span className="mono">{a.attemptedPayee}</span>. No money moved. Call them now.
           </div>
@@ -168,11 +170,11 @@ function Dashboard({ g }: { g: GuardianDevice }) {
           <h2>Waiting for you</h2>
           {approvals.map((a) => (
             <Link key={a.id} href={`/approve/${a.id}`} className="contact">
-              <span className="light amber" />
-              <span className="grow">
+              <span className="avatar waiting" aria-hidden="true"><Icon name="clock" size={20} /></span>
+              <span className="grow" style={{ fontWeight: 700 }}>
                 {a.kind === "fast_track" ? `Approve new contact: ${a.payeeName}` : `Approve ${a.amount ? usd(a.amount) : ""} to ${a.payeeName}`}
               </span>
-              <span>›</span>
+              <Icon name="chevron" className="chev" />
             </Link>
           ))}
         </div>
@@ -182,11 +184,9 @@ function Dashboard({ g }: { g: GuardianDevice }) {
         <div key={w.account} className="card stack">
           <div className="row">
             <h2 className="grow">{w.parentName ?? "Parent"}&apos;s wallet</h2>
-            <span className={`pill`} style={{ background: w.frozen ? "var(--red-bg)" : "var(--green-bg)", color: w.frozen ? "var(--red)" : "var(--green)" }}>
-              {w.frozen ? "Locked" : "Active"}
-            </span>
+            <span className={`pill ${w.frozen ? "red" : ""}`}>{w.frozen ? "Locked" : "Active"}</span>
           </div>
-          <div className="balance" style={{ fontSize: "2em" }}>{usd(w.balance)}</div>
+          <div className="money" style={{ fontSize: "2.2em" }}>{usd(w.balance)}</div>
           <div className="small muted">{w.contacts.length} trusted contacts</div>
           {w.frozen ? (
             <button className="btn btn-green" disabled={!!busy} onClick={() => act("Unlocked the wallet", w.account, "unfreeze")}>
@@ -194,6 +194,7 @@ function Dashboard({ g }: { g: GuardianDevice }) {
             </button>
           ) : (
             <button className="btn btn-danger" disabled={!!busy} onClick={() => act("Locked the wallet", w.account, "freeze")}>
+              <Icon name="lock" />
               {busy === `freeze:${w.account}` ? "Locking..." : "Emergency lock"}
             </button>
           )}
@@ -203,6 +204,7 @@ function Dashboard({ g }: { g: GuardianDevice }) {
       <ErrorBox error={error} />
       {last && (
         <div className="banner green">
+          <Icon name="check" />
           {last.label}.{" "}
           <a href={explorer(last.hash)} target="_blank" rel="noreferrer">
             View on explorer
@@ -252,7 +254,7 @@ function InviteForm({ g, me }: { g: GuardianDevice; me: Keypair }) {
         </div>
       ))}
       <button className="btn btn-ghost" onClick={() => setContacts([...contacts, { name: "", address: "" }])}>
-        + Add a contact
+        <Icon name="plus" /> Add a contact
       </button>
       <button className="btn btn-primary" onClick={make}>
         Create invite link

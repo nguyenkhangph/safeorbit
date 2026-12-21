@@ -4,7 +4,7 @@ import { use, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Keypair } from "@stellar/stellar-sdk";
 import { decodeInvite, makePinRecord, usd, USDC_UNIT, type Invite } from "@safeorbit/core";
-import { ErrorBox, PinPad, Spinner, TopBar } from "@/components/ui";
+import { Banner, ErrorBox, Icon, PinPad, Spinner, TopBar } from "@/components/ui";
 import { api, CallFailed, type ApiError } from "@/lib/client/api";
 import { device } from "@/lib/client/device";
 
@@ -95,6 +95,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
         <div className="card stack">
           <PinPad
             title="Choose a 4-digit PIN"
+            hint="You will use it every time you send money."
             onDone={(p) => {
               setPin(p);
               setStep("duress");
@@ -104,10 +105,12 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
       )}
       {step === "duress" && (
         <div className="card stack">
-          <div className="banner amber small">
-            Now choose a different <b>emergency PIN</b>. If anyone ever forces you to send money, type the emergency PIN
-            instead. The app will look like it is sending, but it quietly locks your wallet and alerts {inv.guardianName}.
-          </div>
+          <Banner tone="amber" icon="shield">
+            <span className="detail">
+              Now choose a different <b>emergency PIN</b>. If anyone ever forces you to send money, type it instead.
+              The app will look like it is sending, but it quietly locks your wallet and alerts {inv.guardianName}.
+            </span>
+          </Banner>
           <PinPad
             title="Choose your emergency PIN"
             onDone={(p) => {
@@ -130,8 +133,9 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
       )}
       {step === "done" && (
         <div className="card stack center">
-          <h1>You are all set ✅</h1>
-          <p className="muted">Ready in {took} seconds.</p>
+          <span className="done-mark"><Icon name="check" size={40} /></span>
+          <h1>You are all set</h1>
+          <p className="muted" style={{ margin: "0 auto" }}>Your wallet was ready in {took} seconds.</p>
           <button className="btn btn-primary" onClick={() => router.replace("/home")}>
             Open my wallet
           </button>

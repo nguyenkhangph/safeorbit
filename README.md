@@ -225,6 +225,12 @@ AGENTS.md             Run guide for judges and AI agents
 
 Screenshots from a real headless-Chrome run against testnet are in [`docs/screenshots`](docs/screenshots).
 
+### Design notes
+
+- **Trust orbit.** The home screen puts the balance at the center of a ring. Trusted people sit on the ring, and anyone waiting for approval shows in amber. The ring turns red and dashed when the wallet is locked.
+- **Three.js.** The landing page has a 3D scene: family orbits the Parent, and a red stranger keeps approaching and gets pushed back out. A calm background of rings and dust runs on every page. Both honour `prefers-reduced-motion` (one still frame), pause when the tab is hidden, cap the pixel ratio, and fall back to SVG without WebGL.
+- **Readable first.** The font is Atkinson Hyperlegible (Braille Institute, designed for low-vision readers), self-hosted. Large text is on by default, tap targets are at least 56 px, and focus rings are visible. Icons are SVG, not emoji.
+
 ## License
 
 MIT

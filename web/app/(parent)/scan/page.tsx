@@ -1,8 +1,7 @@
 "use client";
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ErrorBox, Light, Spinner, TopBar } from "@/components/ui";
+import { Avatar, Banner, ErrorBox, Icon, Spinner, StatusText, TopBar } from "@/components/ui";
 import { api, config } from "@/lib/client/api";
 import { useWallet } from "@/lib/client/useWallet";
 
@@ -88,32 +87,45 @@ export default function ScanPage() {
 
   if (!dev) return <Spinner />;
   const name = light?.name ?? found?.name ?? "Unknown person";
+  const st = light?.light === "green" ? "trusted" : light?.light === "amber" ? "waiting" : "unknown";
   return (
     <>
-      <TopBar right={<Link href="/send" className="toggle">Back</Link>} />
-      <h1>Scan to pay</h1>
-      {camera === "on" ? <video ref={video} muted playsInline /> : (
-        <button className="btn btn-primary" onClick={() => setCamera("on")}>📷 Open camera</button>
-      )}
-      {camera === "unsupported" && <div className="banner amber small">This browser cannot scan QR codes. Paste the code below.</div>}
-      <input className="input mono" placeholder="Or paste a payment code" value={manual} onChange={(e) => setManual(e.target.value)} />
-      <button className="btn btn-ghost" disabled={!manual} onClick={() => check(manual)}>Check this code</button>
-      {demoScammer && (
-        <button className="btn btn-ghost small" onClick={() => check(`safeorbit:pay?to=${demoScammer}&name=${encodeURIComponent("Bank Security Dept.")}`)}>
-          Demo: scan a stranger&apos;s QR code
+      <TopBar back="/send" />
+      <h1>Scan a payment code</h1>
+      {camera === "on" ? (
+        <video ref={video} muted playsInline aria-label="Camera preview" />
+      ) : (
+        <button className="btn btn-primary" onClick={() => setCamera("on")}>
+          <Icon name="scan" /> Open the camera
         </button>
       )}
-      {found && !light && <Spinner />}
+      {camera === "unsupported" && (
+        <Banner tone="amber" icon="alert">This browser cannot read codes with the camera. Paste the code below instead.</Banner>
+      )}
+      <div className="stack">
+        <label className="label" htmlFor="code">Or paste the payment code</label>
+        <input id="code" className="input mono" value={manual} onChange={(e) => setManual(e.target.value)} />
+        <button className="btn btn-ghost" disabled={!manual} onClick={() => check(manual)}>Check this code</button>
+        {demoScammer && (
+          <button className="btn btn-ghost" onClick={() => check(`safeorbit:pay?to=${demoScammer}&name=${encodeURIComponent("Bank Security Dept.")}`)}>
+            Demo: scan a stranger&apos;s code
+          </button>
+        )}
+      </div>
+      {found && !light && <Spinner label="Checking" />}
       {found && light && (
-        <div className="card stack">
+        <section className="card stack" aria-live="polite">
           <div className="row">
-            <Light color={light.light} />
-            <h2 className="grow">{name}</h2>
+            <Avatar name={name} state={st} />
+            <div className="grow stack" style={{ gap: 0 }}>
+              <h2>{name}</h2>
+              <StatusText state={st} />
+            </div>
           </div>
-          {light.light === "green" && <div className="banner green">Safe: this is one of your trusted contacts.</div>}
-          {light.light === "amber" && <div className="banner amber">New contact waiting for {dev.guardianName}&apos;s approval.</div>}
+          {light.light === "green" && <p>This is one of your trusted contacts. It is safe to pay.</p>}
+          {light.light === "amber" && <p>This contact is new and is waiting for {dev.guardianName} to approve them.</p>}
           {light.light === "red" && (
-            <ErrorBox error={{ title: "Stop. This is not a trusted contact.", detail: "If someone is rushing you to pay, it is probably a scam. Call your Guardian first." }} />
+            <ErrorBox error={{ title: "Stop. This is not someone you trust.", detail: "If someone is rushing you to pay, it is very likely a scam. Call your Guardian first." }} />
           )}
           <button
             className={`btn ${light.light === "red" ? "btn-ghost" : "btn-primary"}`}
@@ -121,7 +133,7 @@ export default function ScanPage() {
           >
             {light.light === "red" ? "Try to send anyway" : "Pay"}
           </button>
-        </div>
+        </section>
       )}
     </>
   );

@@ -5,7 +5,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Keypair } from "@stellar/stellar-sdk";
 import { calls, checkPin, parseUsd, usd, RULE } from "@safeorbit/core";
-import { ErrorBox, Light, PinPad, Spinner, TopBar } from "@/components/ui";
+import { Avatar, Banner, ErrorBox, Icon, PinPad, Spinner, StatusText, TopBar } from "@/components/ui";
 import { api, CallFailed, config, explorer, prepareCosign, sendCall, type ApiError } from "@/lib/client/api";
 import { device } from "@/lib/client/device";
 import { useWallet } from "@/lib/client/useWallet";
@@ -106,106 +106,131 @@ function Send() {
 
   if (step === "fake") {
     return (
-      <div className="card stack center" style={{ marginTop: 80 }}>
-        <Spinner />
+      <div className="stack center" style={{ marginTop: 120 }}>
+        <Spinner label="Processing" />
         <h2>Processing transaction...</h2>
         <p className="muted small">Please wait. This can take a few minutes.</p>
       </div>
     );
   }
 
+  const state = (l: "green" | "amber" | "red") => (l === "green" ? "trusted" : l === "amber" ? "waiting" : "unknown") as "trusted" | "waiting" | "unknown";
+
   return (
     <>
-      <TopBar right={<Link href="/home" className="toggle">Back</Link>} />
+      <TopBar back={step === "pick" ? "/home" : undefined} />
       {step === "pick" && (
-        <div className="stack">
-          <h1>Send money to</h1>
-          {view.contacts.map((c) => (
-            <button
-              key={c.address}
-              className="contact"
-              onClick={() => {
-                setTo({ address: c.address, name: c.name, light: c.status === "trusted" ? "green" : "amber" });
-                setStep("amount");
-              }}
-            >
-              <Light color={c.status === "trusted" ? "green" : "amber"} />
-              <span className="grow">{c.name}</span>
-              {c.status === "waiting" && <span className="pill">Waiting for {dev.guardianName}</span>}
-            </button>
-          ))}
-          <Link href="/scan" className="btn btn-ghost">
-            📷 Scan a QR code
-          </Link>
-          <Link href="/contacts" className="btn btn-ghost">
-            + Add a new contact
-          </Link>
-        </div>
-      )}
-      {step === "amount" && to && (
-        <div className="card stack">
-          <div className="row">
-            <Light color={to.light} />
-            <h2 className="grow">{to.name}</h2>
-          </div>
-          {to.light === "red" && <div className="banner red small">This person is not in your trusted contacts. Your wallet will not allow this payment.</div>}
-          {to.light === "amber" && <div className="banner amber small">New contact. {dev.guardianName} needs to approve them first.</div>}
-          <label className="label" htmlFor="amt">Amount in dollars</label>
-          <input id="amt" className="input" style={{ fontSize: "1.6em", fontWeight: 800 }} inputMode="decimal" placeholder="20" value={amount} onChange={(e) => setAmount(e.target.value)} />
-          <div className="row">
-            {[10, 20, 50].map((v) => (
-              <button key={v} className="btn btn-ghost" onClick={() => setAmount(String(v))}>
-                ${v}
+        <>
+          <h1>Who are you paying?</h1>
+          <div className="list">
+            {view.contacts.map((c) => (
+              <button
+                key={c.address}
+                className="contact"
+                onClick={() => {
+                  setTo({ address: c.address, name: c.name, light: c.status === "trusted" ? "green" : "amber" });
+                  setStep("amount");
+                }}
+              >
+                <Avatar name={c.name} state={c.status} />
+                <span className="grow stack" style={{ gap: 0 }}>
+                  <span style={{ fontWeight: 700 }}>{c.name}</span>
+                  <StatusText state={c.status} />
+                </span>
+                <Icon name="chevron" className="chev" />
               </button>
             ))}
           </div>
+          <div className="stack">
+            <Link href="/scan" className="btn btn-ghost">
+              <Icon name="scan" /> Scan a payment code
+            </Link>
+            <Link href="/contacts" className="btn btn-ghost">
+              <Icon name="plus" /> Add someone new
+            </Link>
+          </div>
+        </>
+      )}
+      {step === "amount" && to && (
+        <>
+          <div className="row">
+            <Avatar name={to.name} state={state(to.light)} />
+            <div className="grow stack" style={{ gap: 0 }}>
+              <h2>{to.name}</h2>
+              <StatusText state={state(to.light)} />
+            </div>
+          </div>
+          {to.light === "red" && (
+            <Banner tone="red" icon="alert">
+              This person is not one of your trusted contacts. Your wallet will refuse this payment.
+            </Banner>
+          )}
+          {to.light === "amber" && (
+            <Banner tone="amber" icon="clock">
+              New contact. {dev.guardianName} needs to approve them before you can pay them.
+            </Banner>
+          )}
+          <div className="stack">
+            <label className="label" htmlFor="amt">How much, in dollars?</label>
+            <input id="amt" className="input money-input" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <div className="quick">
+              {[10, 20, 50].map((v) => (
+                <button key={v} className="btn btn-ghost" aria-pressed={amount === String(v)} onClick={() => setAmount(String(v))}>
+                  ${v}
+                </button>
+              ))}
+            </div>
+          </div>
           <ErrorBox error={error} />
-          <button
-            className="btn btn-primary"
-            disabled={!amount}
-            onClick={() => {
-              try {
-                if (parseUsd(amount) <= 0n) throw new Error();
-                setError(null);
-                setStep("pin");
-              } catch {
-                setError({ code: null, title: "Check the amount", detail: "Enter an amount like 20 or 20.50" });
-              }
-            }}
-          >
-            {to.light === "red" ? "Send anyway" : "Continue"}
-          </button>
-        </div>
+          <div className="stack">
+            <button
+              className={`btn ${to.light === "red" ? "btn-ghost" : "btn-primary"}`}
+              disabled={!amount}
+              onClick={() => {
+                try {
+                  if (parseUsd(amount) <= 0n) throw new Error();
+                  setError(null);
+                  setStep("pin");
+                } catch {
+                  setError({ code: null, title: "Check the amount", detail: "Enter an amount like 20 or 20.50." });
+                }
+              }}
+            >
+              {to.light === "red" ? "Send anyway" : "Continue"}
+            </button>
+            <button className="btn btn-ghost" onClick={() => { setStep("pick"); setError(null); }}>
+              Choose someone else
+            </button>
+          </div>
+        </>
       )}
       {step === "pin" && to && (
-        <div className="card stack">
-          <p className="center">
-            Send <b>{usd(parseUsd(amount))}</b> to <b>{to.name}</b>
-          </p>
-          <PinPad title="Enter your PIN" onDone={send} />
+        <>
+          <PinPad title="Enter your PIN" hint={`Send ${usd(parseUsd(amount))} to ${to.name}`} onDone={send} />
           <ErrorBox error={error} />
-        </div>
+        </>
       )}
       {step === "sending" && (
-        <div className="card stack center">
-          <Spinner />
-          <h2>Sending...</h2>
+        <div className="stack center" style={{ marginTop: 40 }}>
+          <Spinner label="Sending" />
+          <h2>Sending {usd(parseUsd(amount))}...</h2>
         </div>
       )}
       {step === "cosign" && to && (
-        <div className="card stack">
+        <>
           <ErrorBox error={error} />
-          <p>{dev.guardianName} can approve this payment with one tap.</p>
+          <p>{dev.guardianName} can approve this payment with one tap from their phone.</p>
           <button className="btn btn-primary" onClick={askCosign}>
-            Ask {dev.guardianName} to approve {usd(parseUsd(amount))}
+            <Icon name="shield" /> Ask {dev.guardianName} to approve {usd(parseUsd(amount))}
           </button>
-        </div>
+        </>
       )}
       {step === "done" && to && hash && (
-        <div className="card stack center">
-          <h1>Sent ✅</h1>
-          <p>
-            Sent {usd(parseUsd(amount))} to {to.name} at {new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+        <div className="stack center" style={{ marginTop: 32, gap: 18 }}>
+          <span className="done-mark"><Icon name="check" size={40} /></span>
+          <h1>Sent</h1>
+          <p style={{ margin: "0 auto" }}>
+            {usd(parseUsd(amount))} to {to.name} at {new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
           </p>
           <a href={explorer(hash)} target="_blank" rel="noreferrer">
             Receipt on the public ledger
@@ -218,4 +243,3 @@ function Send() {
     </>
   );
 }
-
