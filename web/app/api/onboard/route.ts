@@ -1,7 +1,9 @@
 import { Asset, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
 import { submitFromFeePayer, submitSigned } from "@safeorbit/core/relay";
 import { chain, deployments, feePayer, relayConfig } from "@/lib/server/env";
+import { HttpError } from "@/lib/server/auth";
 import { errorJson, json } from "@/lib/server/http";
+import { liveInvite } from "@/lib/server/invites";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +25,9 @@ export async function POST(req: Request) {
     const body = await req.json();
     const fp = feePayer();
     if (body.kind === "duress") {
-      if (!StrKey.isValidEd25519PublicKey(body.publicKey)) throw new Error("bad key");
+      // Only for a live, unused invite: a reused link never creates accounts.
+      await liveInvite(String(body.token ?? ""));
+      if (!StrKey.isValidEd25519PublicKey(body.publicKey)) throw new HttpError(400, "Could not create the wallet", "Bad key.");
       if (await exists(body.publicKey)) return json({ ok: true, existed: true });
       const r = await submitFromFeePayer(relayConfig(), [Operation.createAccount({ destination: body.publicKey, startingBalance: STARTING_XLM })]);
       return json({ ok: true, hash: r.hash });

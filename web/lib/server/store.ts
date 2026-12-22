@@ -11,8 +11,25 @@ import { ROOT } from "./env";
  * Stored in a private Vercel Blob when deployed, or as JSON in web/.data
  * (git-ignored) locally.
  */
+export interface InviteRecord {
+  id: string;
+  guardian: string;
+  guardianKey: string;
+  guardianName: string;
+  guardianPhone?: string;
+  dailyLimitUsd: number;
+  contacts: Array<{ name: string; address: string }>;
+  createdAt: string;
+  /** Unix seconds. */
+  expiresAt: number;
+  usedAt?: string;
+  wallet?: string;
+}
+
 export interface WalletRecord {
   account: string;
+  /** Parent signer public key (hex). Lets the server check requests from the Parent's phone. */
+  parentKey?: string;
   guardian: string;
   parentName: string;
   guardianName: string;
@@ -51,6 +68,7 @@ export interface Alert {
 
 interface Data {
   usedInvites: string[];
+  invites: InviteRecord[];
   wallets: WalletRecord[];
   approvals: Approval[];
   alerts: Alert[];
@@ -66,7 +84,7 @@ const DIR = join(ROOT, "web/.data");
 const FILE = join(DIR, "store.json");
 const BLOB_PATH = "safeorbit/store.json";
 const useBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
-const empty = (): Data => ({ usedInvites: [], wallets: [], approvals: [], alerts: [] });
+const empty = (): Data => ({ usedInvites: [], invites: [], wallets: [], approvals: [], alerts: [] });
 
 async function load(): Promise<Data> {
   if (useBlob()) {
@@ -104,8 +122,30 @@ async function mutate(fn: (d: Data) => void) {
 }
 
 export const store = {
-  inviteUsed: async (id: string) => (await load()).usedInvites.includes(id),
-  markInviteUsed: (id: string) => mutate((d) => void d.usedInvites.push(id)),
+  addInvite: (i: InviteRecord) => mutate((d) => void d.invites.push(i)),
+  invite: async (id: string) => (await load()).invites.find((i) => i.id === id),
+  /** Marks the invite used. Returns false if it was already used (single use). */
+  claimInvite: async (id: string) => {
+    let ok = false;
+    await mutate((d) => {
+      const i = d.invites.find((x) => x.id === id);
+      if (i && !i.usedAt) {
+        i.usedAt = new Date().toISOString();
+        ok = true;
+      }
+    });
+    return ok;
+  },
+  releaseInvite: (id: string) =>
+    mutate((d) => {
+      const i = d.invites.find((x) => x.id === id);
+      if (i && !i.wallet) delete i.usedAt;
+    }),
+  setInviteWallet: (id: string, wallet: string) =>
+    mutate((d) => {
+      const i = d.invites.find((x) => x.id === id);
+      if (i) i.wallet = wallet;
+    }),
   addWallet: (w: WalletRecord) => mutate((d) => void d.wallets.push(w)),
   wallet: async (account: string) => (await load()).wallets.find((w) => w.account === account),
   walletsOf: async (guardian: string) => (await load()).wallets.filter((w) => w.guardian === guardian),
@@ -125,9 +165,22 @@ export const store = {
     }),
   addAlert: (a: Alert) => mutate((d) => void d.alerts.push(a)),
   alertsOf: async (guardian: string) => (await load()).alerts.filter((a) => a.guardian === guardian),
+  alert: async (id: string) => (await load()).alerts.find((a) => a.id === id),
   ackAlert: (id: string) =>
     mutate((d) => {
       const a = d.alerts.find((x) => x.id === id);
       if (a) a.acknowledged = true;
     }),
+  /** Unlocking a wallet resolves every open alert for it. */
+  ackAlertsFor: (wallet: string) =>
+    mutate((d) => {
+      for (const a of d.alerts) if (a.wallet === wallet) a.acknowledged = true;
+    }),
 };
+
+/** What anyone may see about an approval: never the co-sign payload. */
+export function publicApproval(a: Approval) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { cosign, ...rest } = a;
+  return rest;
+}

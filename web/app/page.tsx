@@ -38,13 +38,16 @@ export default function Landing() {
         <div className="feature"><span className="ico-tile"><Icon name="users" size={20} /></span> New people wait for family</div>
         <div className="feature"><span className="ico-tile"><Icon name="lock" size={20} /></span> A secret PIN locks everything</div>
       </div>
+      <Link className="btn btn-primary demo-cta" href="/demo">
+        <Icon name="send" /> Try Live Demo (60s)
+      </Link>
       <div className="stack">
         {hasWallet && (
-          <Link className="btn btn-primary" href="/home">
+          <Link className="btn btn-ghost" href="/home">
             <Icon name="home" /> Open my wallet
           </Link>
         )}
-        <Link className={`btn ${hasWallet ? "btn-ghost" : "btn-primary"}`} href="/guardian">
+        <Link className="btn btn-ghost" href="/guardian">
           <Icon name="shield" /> {isGuardian ? "Guardian dashboard" : "Set this up for a parent"}
         </Link>
       </div>

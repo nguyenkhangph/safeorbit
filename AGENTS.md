@@ -21,7 +21,7 @@ pnpm demo --no-web   # same, without starting the web app
 | clippy clean | `pnpm lint:contracts` | no warnings |
 | TS signer == Rust types | `pnpm test:core` | `# fail 0` |
 | Live scenarios (no UI) | `pnpm e2e` | 6 scenarios, tx hashes, codes 5011 5021 5031 5001 5003 3002 3221 3202 |
-| Web flows | `pnpm dev` then `pnpm web-smoke` | `Web smoke: all PASS` |
+| Web flows + API security (signed invites, 409 reuse, 403 tampered, guarded approvals) | `pnpm dev` then `pnpm web-smoke` | `Web smoke: all PASS` |
 
 ## Map
 
@@ -43,7 +43,9 @@ pnpm demo --no-web   # same, without starting the web app
 - Policies run in insertion order; create a rule with its first policy and
   append the rest with `add_policy` (OZ's policy map is sorted by address).
 - Time in contracts is ledgers, never timestamps.
-- Secrets: only `.env` and `.safeorbit/` (both git-ignored).
+- Secrets: only `.env` and `.safeorbit/` (both git-ignored). The web app needs
+  `INVITE_SIGNING_SECRET` on Vercel (falls back to a key derived from the fee payer locally).
+- Device-signed requests: `x-so-key`, `x-so-ts`, `x-so-sig` (see `web/lib/server/auth.ts`).
 
 ## Environment notes
 

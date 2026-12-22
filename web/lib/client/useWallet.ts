@@ -14,7 +14,11 @@ export interface WalletView {
   parentName?: string;
   contacts: Array<{ address: string; name: string; status: "trusted" | "waiting"; unlockLedger?: number }>;
   approvals: Array<{ id: string; kind: string; payeeName: string; amount?: string }>;
+  completed?: Array<{ id: string; payeeName: string; amount?: string; txHash: string; at: string }>;
 }
+
+/** Remembers contact names between polls so a new contact never flashes as a placeholder. */
+const nameCache = new Map<string, string>();
 
 /** The Parent's device + live wallet state (polled). Redirects home if none. */
 export function useWallet(pollMs = 5000) {
@@ -28,7 +32,20 @@ export function useWallet(pollMs = 5000) {
     if (!d) return;
     setDev(d);
     try {
-      setView(await api<WalletView>(`/api/wallet/${d.account}`));
+      const v = await api<WalletView>(`/api/wallet/${d.account}`);
+      v.contacts = v.contacts.map((c) => {
+        const name = c.name || nameCache.get(c.address) || "New contact";
+        if (c.name) nameCache.set(c.address, c.name);
+        return { ...c, name };
+      });
+      // Payments the Guardian co-signed: add the "Sent" receipt with its real tx hash.
+      let added = false;
+      for (const c of v.completed ?? []) {
+        added =
+          device.addReceiptOnce({ at: new Date().toISOString(), kind: "sent", amount: c.amount, name: c.payeeName, hash: c.txHash, via: "cosign", note: `Approved by ${v.guardianName}` }) || added;
+      }
+      if (added) setDev(device.parent());
+      setView(v);
       setError(null);
     } catch (e) {
       setError(String((e as Error).message));

@@ -11,6 +11,7 @@ import {
 } from "@safeorbit/core";
 
 export interface ApiError {
+  status?: number;
   code: number | null;
   name?: string;
   title: string;
@@ -24,15 +25,34 @@ export class CallFailed extends Error {
   }
 }
 
-export async function api<T>(path: string, body?: unknown, method?: string): Promise<T> {
+/**
+ * Proves a request comes from this device's key (Guardian identity or the
+ * Parent's signer) without passwords: Ed25519 over "safeorbit|METHOD|PATH|TS".
+ */
+export function signedHeaders(secret: string, method: string, path: string): Record<string, string> {
+  const kp = Keypair.fromSecret(secret);
+  const ts = String(Math.floor(Date.now() / 1000));
+  const p = path.split("?")[0];
+  const sig = kp.sign(Buffer.from(`safeorbit|${method.toUpperCase()}|${p}|${ts}`));
+  return { "x-so-key": kp.publicKey(), "x-so-ts": ts, "x-so-sig": Buffer.from(sig).toString("base64") };
+}
+
+export async function api<T>(path: string, body?: unknown, method?: string, signer?: string): Promise<T> {
+  const m = method ?? (body === undefined ? "GET" : "POST");
+  const headers: Record<string, string> = {
+    ...(body === undefined ? {} : { "content-type": "application/json" }),
+    ...(signer ? signedHeaders(signer, m, path) : {}),
+  };
   const r = await fetch(path, {
-    method: method ?? (body === undefined ? "GET" : "POST"),
-    headers: body === undefined ? undefined : { "content-type": "application/json" },
+    method: m,
+    headers,
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: "no-store",
   });
-  const data = await r.json();
-  if (!r.ok || data?.error) throw new CallFailed(data?.error ?? { code: null, title: "Network error", detail: String(r.status) });
+  const data = await r.json().catch(() => null);
+  if (!r.ok || data?.error) {
+    throw new CallFailed({ status: r.status, ...(data?.error ?? { code: null, title: "No connection", detail: `The server answered ${r.status}. Please try again.` }) });
+  }
   return data as T;
 }
 
@@ -146,3 +166,18 @@ export async function completeCosign(
 }
 
 export const explorer = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
+
+/** Parses a SafeOrbit payment code: safeorbit:pay?to=G...&name=Electric%20Utility */
+export function parsePayCode(text: string): { address: string; name?: string } | null {
+  const t = text.trim();
+  try {
+    if (t.startsWith("safeorbit:")) {
+      const u = new URL(t.replace("safeorbit:", "https://x/"));
+      const to = u.searchParams.get("to");
+      if (to) return { address: to, name: u.searchParams.get("name") ?? undefined };
+    }
+  } catch {
+    /* not a code */
+  }
+  return null;
+}

@@ -15,13 +15,20 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#fff4e4" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#fff4e4", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className="senior">
       <body>
-        <main className="shell">{children}</main>
+        <main className="shell">
+          {children}
+          <footer className="footer">
+            <a href="https://github.com/nguyenkhangph/safeorbit" target="_blank" rel="noreferrer">Code on GitHub</a>
+            <a href="/proof">Proof on testnet</a>
+            <a href="/demo">Live demo</a>
+          </footer>
+        </main>
       </body>
     </html>
   );

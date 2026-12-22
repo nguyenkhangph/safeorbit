@@ -16,7 +16,7 @@ export default function Home() {
   // This meter is a local estimate from this phone's own receipts.
   const limit = dev.dailyLimitUsd ? BigInt(Math.round(dev.dailyLimitUsd * 100)) * (USDC_UNIT / 100n) : null;
   const spent = dev.receipts
-    .filter((r) => r.kind === "sent" && Date.now() - new Date(r.at).getTime() < DAY_MS)
+    .filter((r) => r.kind === "sent" && r.via !== "cosign" && Date.now() - new Date(r.at).getTime() < DAY_MS)
     .reduce((a, r) => a + BigInt(r.amount ?? "0"), 0n);
   const left = limit !== null ? (limit > spent ? limit - spent : 0n) : null;
   const pct = limit ? Number((left! * 100n) / limit) : 0;
@@ -36,10 +36,11 @@ export default function Home() {
           <span className="chip bad" style={{ justifySelf: "start" }}><Icon name="lock" size={16} /> Locked for your safety</span>
         ) : left !== null && limit !== null ? (
           <>
-            <span className="small muted">
-              You can still spend <b style={{ color: "var(--ink)" }}>{usd(left)}</b> of {usd(limit)} in 24 hours
+            <span className="small">
+              <b>{usd(left)}</b> of {usd(limit)} left for 24 hours
             </span>
             <div className="meter" role="img" aria-label={`${pct}% of today's limit left`}><span style={{ width: `${pct}%` }} /></div>
+            <span className="small muted">{dev.guardianName}&apos;s approvals don&apos;t use it.</span>
           </>
         ) : (
           <span className="small muted">in US dollars</span>
@@ -50,7 +51,7 @@ export default function Home() {
           Your wallet is locked for your safety. Only {dev.guardianName} can unlock it.
         </Banner>
       )}
-      <nav className="actions" aria-label="Wallet actions">
+      <nav className="actions compact" aria-label="Wallet actions">
         <Link className="tile primary" href="/send">
           <Icon name="send" size={30} /> Send money
         </Link>
@@ -97,6 +98,7 @@ export default function Home() {
                 <div className="small muted">
                   {new Date(r.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
                 </div>
+                {r.via === "cosign" && <div className="small muted">{r.note}</div>}
                 {r.hash && (
                   <a className="small" href={explorer(r.hash)} target="_blank" rel="noreferrer">
                     Receipt on the public ledger
@@ -107,6 +109,7 @@ export default function Home() {
           ))}
         </div>
       </section>
+      <p className="small muted center" style={{ margin: "0 auto" }}>Changed phones? Ask {dev.guardianName} for a new invite link.</p>
       <Dock active="home" />
     </>
   );

@@ -13,6 +13,8 @@ export interface Receipt {
   name: string;
   hash?: string;
   note?: string;
+  /** "cosign": approved by the Guardian on Rule 2, does not use the solo daily limit. */
+  via?: "cosign";
 }
 
 export interface ParentDevice {
@@ -62,6 +64,14 @@ export const device = {
     if (!p) return;
     p.receipts = [r, ...p.receipts].slice(0, 50);
     set(K.parent, p);
+  },
+  /** Adds a receipt once per transaction hash. */
+  addReceiptOnce(r: Receipt) {
+    const p = get<ParentDevice>(K.parent);
+    if (!p || (r.hash && p.receipts.some((x) => x.hash === r.hash))) return false;
+    p.receipts = [r, ...p.receipts].slice(0, 50);
+    set(K.parent, p);
+    return true;
   },
   guardian: () => get<GuardianDevice>(K.guardian),
   setGuardian: (g: GuardianDevice) => set(K.guardian, g),

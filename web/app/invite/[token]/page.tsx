@@ -1,24 +1,34 @@
 "use client";
 import "@/lib/client/polyfill";
-import { use, useMemo, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Keypair } from "@stellar/stellar-sdk";
-import { decodeInvite, makePinRecord, usd, USDC_UNIT, type Invite } from "@safeorbit/core";
-import { Banner, ErrorBox, Icon, PinPad, Spinner, TopBar } from "@/components/ui";
+import { makePinRecord, usd, USDC_UNIT } from "@safeorbit/core";
+import { Banner, ErrorBox, Icon, Orbi, PinPad, Spinner, TopBar } from "@/components/ui";
 import { api, CallFailed, type ApiError } from "@/lib/client/api";
 import { device } from "@/lib/client/device";
 
 type Step = "welcome" | "pin" | "duress" | "creating" | "done";
 
+interface PublicInvite {
+  guardianName: string;
+  guardianPhone?: string;
+  guardian: string;
+  dailyLimitUsd: number;
+  contacts: Array<{ name: string }>;
+  expiresAt: number;
+}
+
 export default function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
   const router = useRouter();
-  const invite = useMemo<{ inv?: Invite; err?: string }>(() => {
-    try {
-      return { inv: decodeInvite(token) };
-    } catch (e) {
-      return { err: (e as Error).message };
-    }
+  // Ask the server first: a used, expired or edited link stops here,
+  // before any PIN or account is created.
+  const [invite, setInvite] = useState<{ inv?: PublicInvite; err?: ApiError } | null>(null);
+  useEffect(() => {
+    api<PublicInvite>(`/api/invites/${encodeURIComponent(token)}`)
+      .then((inv) => setInvite({ inv }))
+      .catch((e) => setInvite({ err: e instanceof CallFailed ? e.info : { code: null, title: "No connection", detail: "Please try again." } }));
   }, [token]);
   const [step, setStep] = useState<Step>("welcome");
   const [name, setName] = useState("");
@@ -26,11 +36,16 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
   const [error, setError] = useState<ApiError | null>(null);
   const [took, setTook] = useState<number | null>(null);
 
+  if (!invite) return <Spinner label="Checking your invite" />;
   if (invite.err) {
     return (
       <>
         <TopBar />
-        <ErrorBox error={{ title: "This link does not work", detail: invite.err }} />
+        <div className="card stack center" role="alert">
+          <Orbi mood="sleep" className="mascot-hero" size={130} />
+          <h1>{invite.err.title}</h1>
+          <p style={{ margin: "0 auto" }}>{invite.err.detail}</p>
+        </div>
       </>
     );
   }
@@ -46,7 +61,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
       const duress = Keypair.random();
       // The duress key is a freeze-only identity; the server creates it on
       // testnet (sponsored) so it can authorize `freeze` later.
-      await api("/api/onboard", { kind: "duress", publicKey: duress.publicKey() });
+      await api("/api/onboard", { kind: "duress", publicKey: duress.publicKey(), token });
       const r = await api<{ account: string; createTx: string }>("/api/wallet", {
         token,
         parentKey: Buffer.from(parent.rawPublicKey()).toString("hex"),
@@ -68,7 +83,9 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
       setTook(Math.round((performance.now() - t0) / 1000));
       setStep("done");
     } catch (e) {
-      setError(e instanceof CallFailed ? e.info : { code: null, title: "Could not create the wallet", detail: String(e) });
+      const info = e instanceof CallFailed ? e.info : { code: null, title: "Could not create the wallet", detail: String(e) };
+      if (info.status === 409 || info.status === 410) setInvite({ err: info });
+      setError(info);
       setStep("welcome");
     }
   };

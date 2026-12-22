@@ -71,7 +71,7 @@ function Send() {
         setStep("done");
         refresh();
       } catch (e) {
-        const info = e instanceof CallFailed ? e.info : { code: null, title: "Not sent", detail: String(e) };
+        const info = e instanceof CallFailed ? e.info : { code: null, title: "Payment not sent", detail: "Your money did not move. Please try again." };
         if (info.code === 3221 && to.light === "green") {
           // Over the daily limit: offer the Guardian co-sign path (Rule 2).
           setError(info);
@@ -93,7 +93,7 @@ function Send() {
       const c = await config();
       const units = parseUsd(amount);
       const cosign = await prepareCosign(calls.transfer(c.usdc.sac, dev.account, to.address, units), dev.account, dev.parentSecret);
-      await api("/api/approvals", { wallet: dev.account, kind: "cosign", payee: to.address, payeeName: to.name, amount: units.toString(), cosign });
+      await api("/api/approvals", { wallet: dev.account, kind: "cosign", payee: to.address, payeeName: to.name, amount: units.toString(), cosign }, "POST", dev.parentSecret);
       device.addReceipt({ at: new Date().toISOString(), kind: "contact", name: `Asked ${dev.guardianName} to approve ${usd(units)} to ${to.name}` });
       router.replace("/home");
     } catch (e) {
@@ -126,9 +126,17 @@ function Send() {
     .slice(0, 4);
   const limit = dev.dailyLimitUsd ? BigInt(Math.round(dev.dailyLimitUsd * 100)) * (USDC_UNIT / 100n) : null;
   const spent24 = dev.receipts
-    .filter((r) => r.kind === "sent" && Date.now() - new Date(r.at).getTime() < 24 * 3600 * 1000)
+    .filter((r) => r.kind === "sent" && r.via !== "cosign" && Date.now() - new Date(r.at).getTime() < 24 * 3600 * 1000)
     .reduce((a, r) => a + BigInt(r.amount ?? "0"), 0n);
   const leftToday = limit !== null ? (limit > spent24 ? limit - spent24 : 0n) : null;
+  const units = (() => {
+    try {
+      return parseUsd(amount);
+    } catch {
+      return null;
+    }
+  })();
+  const overLimit = leftToday !== null && units !== null && units > leftToday;
 
   const state = (l: "green" | "amber" | "red") => (l === "green" ? "trusted" : l === "amber" ? "waiting" : "unknown") as "trusted" | "waiting" | "unknown";
 
@@ -216,10 +224,24 @@ function Send() {
             <div className="summary">
               <div><span>Amount</span><b>{usd(parseUsd(amount))}</b></div>
               <div><span>Fee</span><b style={{ color: "#17613a" }}>Free</b></div>
-              {leftToday !== null && <div><span>Left for 24 hours after this</span><b>{usd(leftToday > parseUsd(amount) ? leftToday - parseUsd(amount) : 0n)}</b></div>}
+              {leftToday !== null && !overLimit && <div><span>Left for 24 hours after this</span><b>{usd(leftToday - parseUsd(amount))}</b></div>}
             </div>
           </div>
-          <button className="btn btn-primary" onClick={() => setStep("pin")}><Icon name="send" /> Send {usd(parseUsd(amount))}</button>
+          {overLimit ? (
+            <>
+              <Banner tone="amber" icon="clock">
+                <span>
+                  This is over your remaining {usd(leftToday!)} daily limit.{" "}
+                  <span className="detail">{dev.guardianName} can approve it with 1 tap.</span>
+                </span>
+              </Banner>
+              <button className="btn btn-primary" onClick={askCosign}>
+                <Icon name="shield" /> Ask {dev.guardianName} to approve
+              </button>
+            </>
+          ) : (
+            <button className="btn btn-primary" onClick={() => setStep("pin")}><Icon name="send" /> Send {usd(parseUsd(amount))}</button>
+          )}
           <button className="btn btn-ghost" onClick={() => setStep("amount")}>Change amount</button>
         </>
       )}

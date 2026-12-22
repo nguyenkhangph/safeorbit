@@ -12,7 +12,11 @@ SafeOrbit is a Web2-first family smart wallet on Stellar. It protects people who
 
 Built for **Stellar Hacks: Full Orbit** on OpenZeppelin Stellar Smart Account **v0.8.0** (`stellar-accounts` 0.8.0) with 4 custom on-chain policies.
 
-**Live app (Stellar testnet): <https://safeorbit-lyart.vercel.app>**. To try it, open `/guardian`, create an invite, open the invite link, pick a PIN and an emergency PIN, then send money. To test the Duress PIN, type the emergency PIN when you send.
+**Live app (Stellar testnet): <https://safeorbit-lyart.vercel.app>**.
+
+- **Fastest path for judges:** press **Try Live Demo (60s)** on the home page (`/demo`). One browser plays both Mom and her Guardian Anna and runs the 4 core scenarios as real testnet transactions: trusted send, scam blocked (`5011`), over-limit then Guardian co-sign (`3221` then Rule 2), and emergency PIN freeze (`5001`) with alert and unlock. Afterwards `/home` and `/guardian` open that same wallet (demo PINs 1234 / 9876).
+- **Proof page:** `/proof` lists the 4 policy contract IDs, the demo smart account and links to the recorded transactions, all read from `deployments.json`.
+- **Two-phone path:** open `/guardian`, create an invite, open the link on another phone, pick a PIN and an emergency PIN, then send money. Type the emergency PIN when sending to test the Duress PIN.
 
 > Everything in this README that has a number came from a real run on Stellar testnet. The run itself is in [`DEPLOYMENTS.md`](DEPLOYMENTS.md). You can re-check it at any time with `pnpm verify`.
 
@@ -136,6 +140,8 @@ CI (`.github/workflows/ci.yml`) runs `cargo fmt --check`, `cargo clippy --all-ta
 | T10 | Rule 0 removed, or the Guardian removed | `remove_context_rule(0)` panics; any admin change needs Parent + Guardian | `SafeOrbitAccount` | `5039` (c18b) |
 | T11 | Cross-wallet state confusion | Storage is keyed by `(smart_account, rule_id)` | all policies | c20 |
 | T12 | The relayer or server is malicious | The server only prepares and relays. Keys never leave the device. A relayer cannot forge auth. It will only co-sign the exact onboarding transaction it built. | design / `api/onboard` | web smoke "tampered tx" |
+| T13 | Someone edits an invite link (higher limit, swapped contacts or Guardian) | The invite lives on the server; the link only carries `<id>.<HMAC-SHA256>` (`INVITE_SIGNING_SECRET`). Edited links get `403`, reused links `409` before any PIN screen or account is created, expired links `410`. | `api/invites`, `api/wallet`, `api/onboard` | web smoke "tampered invite", "one-time" |
+| T14 | A stranger reads or changes a Guardian approval | Requests are signed with the device key (Ed25519 over `METHOD|PATH|timestamp`, 5 min window). Only the wallet's Guardian receives the co-sign payload or can change a status or resolve an alert; only the Parent's key can file a request. | `lib/server/auth.ts` | web smoke "401", "no co-sign payload" |
 
 **Known limits** (honest):
 
@@ -143,6 +149,7 @@ CI (`.github/workflows/ci.yml`) runs `cargo fmt --check`, `cargo clippy --all-ta
 - **The duress key is freeze-only.** If it leaks, the worst case is an unwanted freeze (denial of service), which the Guardian undoes.
 - **A compromised Guardian device** can freeze the wallet, approve contacts and co-sign. It cannot move money alone, because Rule 2 needs the Parent too.
 - **Keys in this build are browser-stored Ed25519 keys** (see Real vs Mock below).
+- **Signed API requests can be replayed within their 5-minute window.** They only repeat the same idempotent action (read the payload, set the same status); money still needs fresh on-chain signatures.
 
 ---
 
@@ -161,7 +168,21 @@ CI (`.github/workflows/ci.yml`) runs `cargo fmt --check`, `cargo clippy --all-ta
 | Guardian alerts, approval requests, contact names | Off-chain JSON in a **private Vercel Blob** (live site) or `web/.data` (local). Each alert is accepted only after its freeze tx is confirmed on-chain. Money and safety rules never depend on this store. |
 | Push notifications to the Guardian | **Not implemented.** The Guardian dashboard polls every 3 seconds. |
 | Live HTTPS URL | **Real**: <https://safeorbit-lyart.vercel.app> (Vercel, auto-deployed from `main`). Verified end to end in a browser: Guardian onboarding, invite, wallet creation in 20 s, a $20 transfer, the Duress PIN freeze with a Guardian red alert, and the Guardian unfreeze. |
-| Usability test with non-crypto users | **Not done yet.** No results are claimed. |
+| Try Live Demo (`/demo`) | **Real** testnet accounts and transactions, created on demand. Both roles run in one browser for convenience; in real use they are two phones. |
+| Invite links and approvals | **Real** server-side checks (HMAC-signed single-use invites, signed device requests). Invite payloads live in the same private store as alerts. |
+| Usability test with non-crypto users | **Not done yet.** No results are claimed. Template below. |
+
+---
+
+## Usability test (non-crypto testers)
+
+To be filled with real sessions only. Nothing here is estimated.
+
+| Tester | Time to first wallet | Taps to send | Confusion / issue | Fix applied |
+|---|---|---|---|---|
+| | | | | |
+| | | | | |
+| | | | | |
 
 ---
 

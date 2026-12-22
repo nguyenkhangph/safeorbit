@@ -2,7 +2,6 @@ import { randomBytes } from "node:crypto";
 import { StrKey } from "@stellar/stellar-sdk";
 import {
   contractIdFor,
-  decodeInvite,
   deployWalletOp,
   TESTNET,
   USDC_UNIT,
@@ -12,7 +11,9 @@ import { runCall } from "@safeorbit/core/flow";
 import { submitFromFeePayer } from "@safeorbit/core/relay";
 import { addr, i128 } from "@safeorbit/core/scval";
 import { chain, deployments, feePayer, issuer, relayConfig } from "@/lib/server/env";
+import { HttpError } from "@/lib/server/auth";
 import { errorJson, json } from "@/lib/server/http";
+import { liveInvite } from "@/lib/server/invites";
 import { store } from "@/lib/server/store";
 
 export const dynamic = "force-dynamic";
@@ -21,16 +22,18 @@ const STARTING_USD = 450n;
 
 /**
  * Zero-Setup Invite: creates the Parent's wallet in ONE transaction from the
- * Guardian's public invite parameters + the Parent's new public key.
+ * Guardian's server-stored invite + the Parent's new public key.
+ * The token is verified (HMAC), single use (409 on reuse) and unexpired.
  * The fee payer pays; nobody needs XLM or a seed phrase.
  */
 export async function POST(req: Request) {
   const t0 = Date.now();
   try {
     const { token, parentKey, duress, parentName } = await req.json();
-    const invite = decodeInvite(token);
-    if (await store.inviteUsed(invite.id)) throw new Error("This invite link was already used.");
-    if (!/^[0-9a-f]{64}$/.test(parentKey) || !StrKey.isValidEd25519PublicKey(duress)) throw new Error("bad keys");
+    const invite = await liveInvite(String(token ?? ""));
+    if (!/^[0-9a-f]{64}$/.test(parentKey) || !StrKey.isValidEd25519PublicKey(duress)) {
+      throw new HttpError(400, "Could not create the wallet", "The phone sent incomplete keys. Please try again.");
+    }
     const d = deployments();
     const ext = (hex: string) => ({ kind: "External" as const, verifier: d.contracts.ed25519Verifier, publicKey: Buffer.from(hex, "hex") });
     const contacts = invite.contacts.filter((c) => StrKey.isValidEd25519PublicKey(c.address) || StrKey.isValidContract(c.address));
@@ -45,11 +48,20 @@ export async function POST(req: Request) {
       payeeDelayLedgers: d.payeeDelayLedgers,
       policies: { ...d.contracts, usdc: d.usdc.sac },
     };
-    await store.markInviteUsed(invite.id);
+    if (!(await store.claimInvite(invite.id))) {
+      throw new HttpError(409, "Invite link already used", `This invite link has already been used. Ask ${invite.guardianName} to send a new one.`);
+    }
     const fp = feePayer();
     const salt = randomBytes(32);
     const account = contractIdFor(fp.publicKey(), salt, TESTNET.networkPassphrase);
-    const created = await submitFromFeePayer(relayConfig(), [deployWalletOp(fp.publicKey(), d.wasm.account.hash, salt, spec)]);
+    let created: { hash: string };
+    try {
+      created = await submitFromFeePayer(relayConfig(), [deployWalletOp(fp.publicKey(), d.wasm.account.hash, salt, spec)]);
+    } catch (e) {
+      await store.releaseInvite(invite.id); // nothing was created: let the family retry the same link
+      throw e;
+    }
+    await store.setInviteWallet(invite.id, account);
 
     let mintHash: string | undefined;
     const iss = issuer();
@@ -61,6 +73,7 @@ export async function POST(req: Request) {
     for (const c of contacts) names[c.address] = c.name;
     await store.addWallet({
       account,
+      parentKey,
       guardian: invite.guardian,
       parentName: String(parentName || "Mom").slice(0, 40),
       guardianName: invite.guardianName,

@@ -8,7 +8,6 @@ import { Keypair, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import {
   calls,
   ed25519Signer,
-  encodeInvite,
   entryAddress,
   RULE,
   signClassicEntry,
@@ -25,12 +24,23 @@ import { chainAndRelay, requireDeployments } from "./lib/env.js";
 const BASE = process.env.WEB_URL ?? "http://localhost:3000";
 let failures = 0;
 
-async function api<T>(path: string, body?: unknown, method?: string): Promise<T & { error?: { code: number; title: string } }> {
+/** Same scheme as web/lib/client/api.ts signedHeaders. */
+function signed(secret: string, method: string, path: string): Record<string, string> {
+  const kp = Keypair.fromSecret(secret);
+  const ts = String(Math.floor(Date.now() / 1000));
+  const sig = kp.sign(Buffer.from(`safeorbit|${method}|${path.split("?")[0]}|${ts}`));
+  return { "x-so-key": kp.publicKey(), "x-so-ts": ts, "x-so-sig": Buffer.from(sig).toString("base64") };
+}
+
+let lastStatus = 0;
+async function api<T>(path: string, body?: unknown, method?: string, signer?: string): Promise<T & { error?: { code: number; title: string } }> {
+  const m = method ?? (body === undefined ? "GET" : "POST");
   const r = await fetch(BASE + path, {
-    method: method ?? (body === undefined ? "GET" : "POST"),
-    headers: body === undefined ? undefined : { "content-type": "application/json" },
+    method: m,
+    headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), ...(signer ? signed(signer, m, path) : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  lastStatus = r.status;
   return r.json();
 }
 
@@ -93,22 +103,32 @@ async function main() {
   const tampered = await api<{ ok?: boolean }>("/api/onboard", { kind: "guardian-submit", xdr: tx.toXDR().slice(0, -8) + "AAAAAAAA" });
   expect(!tampered.ok, "server refuses to co-sign a tampered onboarding tx");
 
-  step("Zero-Setup Invite -> wallet in one tap");
-  const token = encodeInvite({
-    v: 1,
-    id: crypto.randomUUID(),
-    guardianName: "Anna",
-    guardianPhone: "+15550100",
+  step("Zero-Setup Invite -> wallet in one tap (signed, server-stored, single use)");
+  const invBody = {
     guardian: guardian.publicKey(),
     guardianKey: Buffer.from(guardian.rawPublicKey()).toString("hex"),
+    guardianName: "Anna",
+    guardianPhone: "+15550100",
     dailyLimitUsd: 80,
-    contacts: cfg.demoContacts,
-    expiresAt: Math.floor(Date.now() / 1000) + 3600,
-  });
+    contacts: cfg.demoContacts.filter((c) => c.name !== "Local Grocery"),
+  };
+  await api("/api/invites", invBody);
+  expect(lastStatus === 401, `unsigned invite creation refused (HTTP ${lastStatus})`);
+  await api("/api/invites", invBody, "POST", Keypair.random().secret());
+  expect(lastStatus === 403, `invite signed by someone else refused (HTTP ${lastStatus})`);
+  const { token } = await api<{ token: string }>("/api/invites", invBody, "POST", guardian.secret());
+  expect(/^[a-f0-9]{16}\.[A-Za-z0-9_-]{22}$/.test(token), `short signed invite token (${token.length} chars)`);
+  await api(`/api/invites/${token}`);
+  expect(lastStatus === 200, "invite page check: valid (HTTP 200)");
+  const badToken = token.slice(0, -1) + (token.endsWith("A") ? "B" : "A");
+  await api(`/api/invites/${badToken}`);
+  expect(lastStatus === 403, `tampered invite rejected (HTTP ${lastStatus})`);
+  await api("/api/wallet", { token: badToken, parentKey: "00".repeat(32), duress: Keypair.random().publicKey() });
+  expect(lastStatus === 403, `wallet creation with tampered invite rejected (HTTP ${lastStatus})`);
   const parent = Keypair.random();
   const duress = Keypair.random();
   const t0 = Date.now();
-  await api("/api/onboard", { kind: "duress", publicKey: duress.publicKey() });
+  await api("/api/onboard", { kind: "duress", publicKey: duress.publicKey(), token });
   const w = await api<{ account: string; createTx: string }>("/api/wallet", {
     token,
     parentKey: Buffer.from(parent.rawPublicKey()).toString("hex"),
@@ -118,7 +138,11 @@ async function main() {
   const tFirst = (Date.now() - t0) / 1000;
   expect(Boolean(w.account), `wallet ${w.account} created in ${tFirst.toFixed(1)}s (target < 30s)`);
   const again = await api<{ account?: string }>("/api/wallet", { token, parentKey: Buffer.from(Keypair.random().rawPublicKey()).toString("hex"), duress: duress.publicKey() });
-  expect(!again.account, "invite link is one-time (second use rejected)");
+  expect(!again.account && lastStatus === 409, `invite link is one-time (second use: HTTP ${lastStatus})`);
+  const reopen = await api<{ error?: { title: string } }>(`/api/invites/${token}`);
+  expect(lastStatus === 409 && reopen.error?.title === "Invite link already used", `reopened invite page says "${reopen.error?.title}" (HTTP ${lastStatus})`);
+  await api("/api/onboard", { kind: "duress", publicKey: Keypair.random().publicKey(), token });
+  expect(lastStatus === 409, `used invite creates no duress account (HTTP ${lastStatus})`);
   const acct = w.account;
   const view = await api<{ balance: string; contacts: unknown[]; frozen: boolean }>(`/api/wallet/${acct}`);
   expect(view.balance === (450n * USDC_UNIT).toString() && view.contacts.length === 3, `home: ${usd(view.balance)}, ${view.contacts.length} trusted contacts`);
@@ -141,13 +165,18 @@ async function main() {
   const plumber = (await freshPayee(requireDeployments(), relay)).publicKey();
   const rp = await send(cfg, calls.requestPayee(cfg.contracts.allowlist, acct, plumber), { ...P, ruleId: RULE.CONTACTS });
   expect(Boolean(rp.hash), `request_payee via Rule 3 ${rp.hash}`);
-  const appr = await api<{ id: string }>("/api/approvals", { wallet: acct, kind: "fast_track", payee: plumber, payeeName: "Plumber Joe" });
+  await api("/api/approvals", { wallet: acct, kind: "fast_track", payee: plumber, payeeName: "Plumber Joe" });
+  expect(lastStatus === 401, `unsigned approval request refused (HTTP ${lastStatus})`);
+  const appr = await api<{ id: string }>("/api/approvals", { wallet: acct, kind: "fast_track", payee: plumber, payeeName: "Plumber Joe" }, "POST", parent.secret());
   expect((await api<{ light: string }>(`/api/payee?wallet=${acct}&address=${plumber}`)).light === "amber", "new contact shows amber (cooling down)");
   const early = await send(cfg, calls.transfer(cfg.usdc.sac, acct, plumber, 15n * USDC_UNIT), P);
   expect(early.error?.code === 5021, `early send rejected (${early.error?.code})`);
   const ft = await send(cfg, calls.fastTrack(cfg.contracts.timelock, acct, plumber), { classic: [guardian.secret()] });
   expect(Boolean(ft.hash), `guardian fast_track ${ft.hash}`);
   await api(`/api/approvals/${appr.id}`, { status: "approved", txHash: ft.hash }, "PATCH");
+  expect(lastStatus === 401, `unauthenticated approval PATCH refused (HTTP ${lastStatus})`);
+  await api(`/api/approvals/${appr.id}`, { status: "approved", txHash: ft.hash }, "PATCH", guardian.secret());
+  expect(lastStatus === 200, "Guardian-signed approval PATCH accepted");
   const paid = await send(cfg, calls.transfer(cfg.usdc.sac, acct, plumber, 15n * USDC_UNIT), P);
   expect(Boolean(paid.hash), `sent $15.00 to Plumber Joe ${paid.hash}`);
 
@@ -177,8 +206,26 @@ async function main() {
     validUntilLedger: validUntil,
     networkPassphrase: cfg.networkPassphrase,
   });
+  const cosignPayload = { func: p.func, entry: entry.toXDR("base64"), validUntil, parentSig, parentKey: Buffer.from(parent.rawPublicKey()).toString("hex") };
+  const ca = await api<{ id: string; cosign?: unknown }>(
+    "/api/approvals",
+    { wallet: acct, kind: "cosign", payee: electric, payeeName: "Electric Utility", amount: (100n * USDC_UNIT).toString(), cosign: cosignPayload },
+    "POST",
+    parent.secret(),
+  );
+  expect(Boolean(ca.id) && ca.cosign === undefined, "co-sign request stored; response hides the payload");
+  const pub = await api<{ cosign?: unknown; payeeName?: string }>(`/api/approvals/${ca.id}`);
+  expect(pub.payeeName === "Electric Utility" && pub.cosign === undefined, "public approval link shows who and how much, no co-sign payload");
+  const list = await api<Array<{ cosign?: unknown }>>(`/api/approvals?guardian=${guardian.publicKey()}`);
+  const wv = await api<{ approvals: Array<{ cosign?: unknown }> }>(`/api/wallet/${acct}`);
+  expect(list.every((x) => x.cosign === undefined) && wv.approvals.every((x) => x.cosign === undefined), "approval lists and wallet view never include the payload");
+  const priv = await api<{ cosign?: unknown }>(`/api/approvals/${ca.id}`, undefined, "GET", guardian.secret());
+  expect(Boolean(priv.cosign), "Guardian-signed request receives the co-sign payload");
   const cos = await api<{ hash?: string }>("/api/submit", { func: p.func, auth: [both.toXDR("base64")] });
   expect(Boolean(cos.hash), `co-signed $100.00 ${cos.hash}`);
+  await api(`/api/approvals/${ca.id}`, { status: "approved", txHash: cos.hash }, "PATCH", guardian.secret());
+  const after = await api<{ completed?: Array<{ txHash: string; amount: string }> }>(`/api/wallet/${acct}`);
+  expect(Boolean(after.completed?.some((c) => c.txHash === cos.hash)), "Parent's wallet view lists the co-signed payment for its Sent receipt");
 
   step("Duress PIN: silent freeze + Guardian alert");
   const fz = await send(cfg, calls.freeze(cfg.contracts.freeze, acct, duress.publicKey()), { classic: [duress.secret()] });
@@ -194,6 +241,11 @@ async function main() {
   expect(unf.error?.code === 5003, `attacker unfreeze rejected (${unf.error?.code})`);
   const gunf = await send(cfg, calls.unfreeze(cfg.contracts.freeze, acct, guardian.publicKey()), { classic: [guardian.secret()] });
   expect(Boolean(gunf.hash), `guardian unfreeze ${gunf.hash}`);
+  await api("/api/alerts", { wallet: acct }, "PATCH");
+  expect(lastStatus === 401, `unauthenticated alert resolve refused (HTTP ${lastStatus})`);
+  await api("/api/alerts", { wallet: acct }, "PATCH", guardian.secret());
+  const cleared = await api<Array<{ acknowledged?: boolean }>>(`/api/alerts?guardian=${guardian.publicKey()}`);
+  expect(cleared.every((a) => a.acknowledged), "unlocking resolves the red alert");
 
   step(failures ? `${failures} FAILED` : "Web smoke: all PASS");
   process.exit(failures ? 1 : 0);

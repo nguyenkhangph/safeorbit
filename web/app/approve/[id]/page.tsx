@@ -29,10 +29,16 @@ export default function Approve({ params }: { params: Promise<{ id: string }> })
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [hash, setHash] = useState<string | null>(null);
-  const g = typeof window !== "undefined" ? device.guardian() : null;
+  const [g, setG] = useState<ReturnType<typeof device.guardian>>(null);
 
   useEffect(() => {
-    api<Approval>(`/api/approvals/${id}`).then(setA).catch((e) => setError(e instanceof CallFailed ? e.info : { code: null, title: "Not found", detail: "" }));
+    const me = device.guardian();
+    setG(me);
+    // Signed by the Guardian's key when this is their phone: only then does the
+    // server include the co-sign payload.
+    api<Approval>(`/api/approvals/${id}`, undefined, "GET", me?.secret)
+      .then(setA)
+      .catch((e) => setError(e instanceof CallFailed ? e.info : { code: null, title: "Request not found", detail: "" }));
   }, [id]);
 
   if (error && !a) return (<><TopBar /><ErrorBox error={error} /></>);
@@ -49,10 +55,10 @@ export default function Approve({ params }: { params: Promise<{ id: string }> })
         a.kind === "fast_track"
           ? await sendCall(calls.fastTrack(c.contracts.timelock, a.wallet, a.payee), { classic: [g.secret] })
           : await completeCosign(a.cosign!, a.wallet, g.secret);
-      await api(`/api/approvals/${a.id}`, { status: "approved", txHash: r.hash }, "PATCH");
+      await api(`/api/approvals/${a.id}`, { status: "approved", txHash: r.hash }, "PATCH", g.secret);
       setHash(r.hash);
     } catch (e) {
-      setError(e instanceof CallFailed ? e.info : { code: null, title: "Failed", detail: String(e) });
+      setError(e instanceof CallFailed ? e.info : { code: null, title: "Approval not sent", detail: "Nothing changed. Please try again." });
     } finally {
       setBusy(false);
     }
@@ -64,10 +70,10 @@ export default function Approve({ params }: { params: Promise<{ id: string }> })
     try {
       const c = await config();
       if (a.kind === "fast_track") await sendCall(calls.cancel(c.contracts.timelock, a.wallet, a.payee), { classic: [g.secret] });
-      await api(`/api/approvals/${a.id}`, { status: "rejected" }, "PATCH");
+      await api(`/api/approvals/${a.id}`, { status: "rejected" }, "PATCH", g.secret);
       setHash("rejected");
     } catch (e) {
-      setError(e instanceof CallFailed ? e.info : { code: null, title: "Failed", detail: String(e) });
+      setError(e instanceof CallFailed ? e.info : { code: null, title: "Could not decline", detail: "Nothing changed. Please try again." });
     } finally {
       setBusy(false);
     }
@@ -88,7 +94,7 @@ export default function Approve({ params }: { params: Promise<{ id: string }> })
           <span className="chip wait"><Icon name="clock" size={14} /> Waiting</span>
         </div>
         <details>
-          <summary>Address</summary>
+          <summary>Technical details</summary>
           <div className="mono">{a.payee}</div>
         </details>
         {!g && <div className="banner amber small">Open this link on the Guardian&apos;s phone.</div>}

@@ -18,7 +18,10 @@ export async function GET() {
       ledgerSeconds: d.ledgerSeconds,
       simSource: feePayer().publicKey(),
       webauthnVerifier: OZ_TESTNET.WEBAUTHN_VERIFIER,
-      demoContacts: d.demo?.contacts.filter((c) => !c.name.startsWith("Anna")) ?? [],
+      demoContacts: [
+        ...(d.demo?.contacts.filter((c) => !c.name.startsWith("Anna")) ?? []),
+        ...((d.demo as { extraPayees?: Array<{ name: string; address: string }> } | undefined)?.extraPayees ?? []).map(({ name, address }) => ({ name, address })),
+      ],
       demoScammer: d.demo?.scammer ?? null,
       channels: Boolean(process.env.CHANNELS_API_KEY),
     });

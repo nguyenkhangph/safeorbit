@@ -1,8 +1,9 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { calls, isPlainAddress, RULE } from "@safeorbit/core";
 import { Avatar, PhotoAvatar, Banner, ErrorBox, Icon, Spinner, StatusText, TopBar, Dock } from "@/components/ui";
-import { api, CallFailed, config, explorer, sendCall, type ApiError } from "@/lib/client/api";
+import { api, CallFailed, config, explorer, parsePayCode, sendCall, type ApiError } from "@/lib/client/api";
 import { device } from "@/lib/client/device";
 import { useWallet } from "@/lib/client/useWallet";
 
@@ -10,6 +11,7 @@ export default function Contacts() {
   const { dev, view, refresh } = useWallet(5000);
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
+  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -27,11 +29,12 @@ export default function Contacts() {
       // Rule 3 `contacts`: the Parent may ONLY call request_payee. The new
       // contact cools down until the Guardian approves (fast_track).
       const r = await sendCall(calls.requestPayee(c.contracts.allowlist, dev.account, address.trim()), { account: dev.account, ruleId: RULE.CONTACTS, secrets: [dev.parentSecret] });
-      await api("/api/approvals", { wallet: dev.account, kind: "fast_track", payee: address.trim(), payeeName: name.trim() });
+      await api("/api/approvals", { wallet: dev.account, kind: "fast_track", payee: address.trim(), payeeName: name.trim() }, "POST", dev.parentSecret);
       device.addReceipt({ at: new Date().toISOString(), kind: "contact", name: `Added ${name.trim()} (waiting for ${dev.guardianName})`, hash: r.hash });
       setDone(r.hash);
       setName("");
       setAddress("");
+      setCode("");
       refresh();
     } catch (e) {
       setError(e instanceof CallFailed ? e.info : { code: null, title: "Could not add", detail: String(e) });
@@ -60,8 +63,27 @@ export default function Contacts() {
         <p className="small muted">For your safety, new people wait until {dev.guardianName} approves them.</p>
         <label className="label" htmlFor="cname">Their name</label>
         <input id="cname" className="input" placeholder="Plumber Joe" value={name} onChange={(e) => setName(e.target.value)} />
-        <label className="label" htmlFor="caddr">Their payment address</label>
-        <input id="caddr" className="input mono" placeholder="G..." value={address} onChange={(e) => setAddress(e.target.value)} />
+        <label className="label" htmlFor="ccode">Paste their payment code</label>
+        <input
+          id="ccode"
+          className="input"
+          placeholder="safeorbit:pay?to=..."
+          value={code}
+          onChange={(e) => {
+            setCode(e.target.value);
+            const p = parsePayCode(e.target.value);
+            if (p) {
+              setAddress(p.address);
+              if (p.name && !name.trim()) setName(p.name);
+            }
+          }}
+        />
+        <Link className="btn btn-ghost" href="/scan"><Icon name="scan" /> Or scan their QR code</Link>
+        <details>
+          <summary>Technical details</summary>
+          <label className="label" htmlFor="caddr">Payment address</label>
+          <input id="caddr" className="input mono" placeholder="G..." value={address} onChange={(e) => setAddress(e.target.value)} />
+        </details>
         <ErrorBox error={error} />
         <button className="btn btn-primary" disabled={busy} onClick={add}>
           <Icon name="plus" /> {busy ? "Adding..." : "Add and ask for approval"}

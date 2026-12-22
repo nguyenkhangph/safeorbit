@@ -3,9 +3,9 @@ import "@/lib/client/polyfill";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
-import { calls, encodeInvite, shortAddress, usd, type Invite } from "@safeorbit/core";
+import { calls, shortAddress, usd } from "@safeorbit/core";
 import { ErrorBox, Icon, Orbi, Spinner, TopBar, PhotoAvatar } from "@/components/ui";
-import { api, CallFailed, config, explorer, sendCall, type ApiError } from "@/lib/client/api";
+import { api, CallFailed, config, explorer, parsePayCode, sendCall, type ApiError } from "@/lib/client/api";
 import { device, type GuardianDevice } from "@/lib/client/device";
 
 interface WalletSummary {
@@ -131,10 +131,12 @@ function Dashboard({ g }: { g: GuardianDevice }) {
       const c = await config();
       const call = kind === "freeze" ? calls.freeze(c.contracts.freeze, wallet, me.publicKey()) : calls.unfreeze(c.contracts.freeze, wallet, me.publicKey());
       const r = await sendCall(call, { classic: [g.secret] });
+      // The wallet is safe again: resolve its coercion alerts automatically.
+      if (kind === "unfreeze") await api("/api/alerts", { wallet }, "PATCH", g.secret).catch(() => {});
       setLast({ label, hash: r.hash });
       await refresh();
     } catch (e) {
-      setError(e instanceof CallFailed ? e.info : { code: null, title: "Failed", detail: String(e) });
+      setError(e instanceof CallFailed ? e.info : { code: null, title: "Could not reach the network", detail: "Nothing changed. Please try again." });
     } finally {
       setBusy(null);
     }
@@ -148,13 +150,20 @@ function Dashboard({ g }: { g: GuardianDevice }) {
             <Icon name="alert" size={28} /> Possible coercion. The wallet was locked with the emergency PIN.
           </div>
           <div>
-            Someone tried to send {a.amount ? usd(a.amount) : "money"} to {a.attemptedPayeeName ?? "an unknown person"} at{" "}
-            <span className="mono">{a.attemptedPayee}</span>. No money moved. Call them now.
+            Someone tried to send {a.amount ? usd(a.amount) : "money"} to <b>{a.attemptedPayeeName ?? "an unknown recipient"}</b>. No
+            money moved. Call {wallets.find((w) => w.account === a.wallet)?.parentName ?? "them"} now.
           </div>
           <a className="small" href={explorer(a.freezeTx)} target="_blank" rel="noreferrer">
-            On-chain freeze: {a.freezeTx.slice(0, 12)}...
+            View receipt
           </a>
-          <button className="btn btn-ghost" onClick={() => api("/api/alerts", { id: a.id }, "PATCH").then(refresh)}>
+          <details>
+            <summary>Technical details</summary>
+            <div className="small">Recipient address</div>
+            <div className="mono">{a.attemptedPayee}</div>
+            <div className="small">Freeze transaction</div>
+            <div className="mono">{a.freezeTx}</div>
+          </details>
+          <button className="btn btn-ghost" onClick={() => api("/api/alerts", { id: a.id }, "PATCH", g.secret).then(refresh)}>
             I am handling it
           </button>
         </div>
@@ -203,9 +212,12 @@ function Dashboard({ g }: { g: GuardianDevice }) {
           <div className="money" style={{ fontSize: "2.2em" }}>{usd(w.balance)}</div>
           <div className="small muted">{w.contacts.length} trusted contacts</div>
           {w.frozen ? (
-            <button className="btn btn-green" disabled={!!busy} onClick={() => act("Unlocked the wallet", w.account, "unfreeze")}>
-              {busy === `unfreeze:${w.account}` ? "Unlocking..." : "Unlock wallet (only you can)"}
-            </button>
+            <>
+              <button className="btn btn-green" disabled={!!busy} onClick={() => act("Unlocked the wallet", w.account, "unfreeze")}>
+                <Icon name="lock" /> {busy === `unfreeze:${w.account}` ? "Unlocking..." : "Unlock wallet"}
+              </button>
+              <p className="small muted center" style={{ margin: "-4px auto 0" }}>Only you can unlock it.</p>
+            </>
           ) : (
             <button className="btn btn-danger-outline" disabled={!!busy} onClick={() => act("Locked the wallet", w.account, "freeze")}>
               <Icon name="lock" />
@@ -227,32 +239,70 @@ function Dashboard({ g }: { g: GuardianDevice }) {
       )}
 
       <InviteForm g={g} me={me} />
+      <p className="small muted center" style={{ margin: "0 auto" }}>Changed phones? Create a new invite link for your parent.</p>
     </>
   );
 }
 
+interface Pick {
+  name: string;
+  address: string;
+  on: boolean;
+}
+
 function InviteForm({ g, me }: { g: GuardianDevice; me: Keypair }) {
   const [limit, setLimit] = useState("80");
-  const [contacts, setContacts] = useState<Array<{ name: string; address: string }>>([]);
+  const [picks, setPicks] = useState<Pick[]>([]);
+  const [code, setCode] = useState("");
+  const [advName, setAdvName] = useState("");
+  const [advAddr, setAdvAddr] = useState("");
   const [link, setLink] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
   useEffect(() => {
     config()
-      .then((c) => setContacts(c.demoContacts.length ? c.demoContacts : [{ name: "Electric Utility", address: "" }]))
+      .then((c) => setPicks(c.demoContacts.map((d) => ({ ...d, on: d.name !== "Local Grocery" }))))
       .catch(() => {});
   }, []);
-  const make = () => {
-    const inv: Invite = {
-      v: 1,
-      id: crypto.randomUUID(),
-      guardianName: g.name,
-      guardianPhone: g.phone,
-      guardian: me.publicKey(),
-      guardianKey: Buffer.from(me.rawPublicKey()).toString("hex"),
-      dailyLimitUsd: Math.max(1, Number(limit) || 80),
-      contacts: contacts.filter((c) => c.name.trim() && c.address.trim()),
-      expiresAt: Math.floor(Date.now() / 1000) + 48 * 3600,
-    };
-    setLink(`${location.origin}/invite/${encodeInvite(inv)}`);
+  const addCode = () => {
+    const p = parsePayCode(code);
+    if (!p) {
+      setError({ code: null, title: "That is not a payment code", detail: "Paste a SafeOrbit payment code. It starts with safeorbit:pay" });
+      return;
+    }
+    setError(null);
+    setPicks([...picks, { name: p.name ?? "New contact", address: p.address, on: true }]);
+    setCode("");
+  };
+  const addAdvanced = () => {
+    if (!advName.trim() || !advAddr.trim()) return;
+    setPicks([...picks, { name: advName.trim(), address: advAddr.trim(), on: true }]);
+    setAdvName("");
+    setAdvAddr("");
+  };
+  const make = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api<{ token: string }>(
+        "/api/invites",
+        {
+          guardian: me.publicKey(),
+          guardianKey: Buffer.from(me.rawPublicKey()).toString("hex"),
+          guardianName: g.name,
+          guardianPhone: g.phone,
+          dailyLimitUsd: Number(limit) || 80,
+          contacts: picks.filter((p) => p.on).map(({ name, address }) => ({ name, address })),
+        },
+        "POST",
+        g.secret,
+      );
+      setLink(`${location.origin}/invite/${r.token}`);
+    } catch (e) {
+      setError(e instanceof CallFailed ? e.info : { code: null, title: "Could not create the link", detail: String(e) });
+    } finally {
+      setBusy(false);
+    }
   };
   const text = link ? `I set up a safe wallet for you. Open this link on your phone: ${link}` : "";
   return (
@@ -260,31 +310,56 @@ function InviteForm({ g, me }: { g: GuardianDevice; me: Keypair }) {
       <h2>Invite a parent</h2>
       <label className="label" htmlFor="limit">Daily spending limit (USD)</label>
       <input id="limit" className="input" inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} />
-      <div className="label">Trusted contacts (you are added automatically)</div>
-      {contacts.map((c, i) => (
-        <div key={i} className="stack" style={{ gap: 6 }}>
-          <input className="input" placeholder="Name, e.g. Electric Utility" value={c.name} onChange={(e) => setContacts(contacts.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-          <input className="input mono" placeholder="Stellar address (G...)" value={c.address} onChange={(e) => setContacts(contacts.map((x, j) => (j === i ? { ...x, address: e.target.value.trim() } : x)))} />
+      <div className="label">Who can they pay? (you are added automatically)</div>
+      <div className="pick-grid">
+        {picks.map((p, i) => (
+          <button
+            key={`${p.address}-${i}`}
+            type="button"
+            className="pick"
+            aria-pressed={p.on}
+            onClick={() => setPicks(picks.map((x, j) => (j === i ? { ...x, on: !x.on } : x)))}
+          >
+            <span className="tick" aria-hidden="true">{p.on && <Icon name="check" size={16} />}</span>
+            {p.name}
+          </button>
+        ))}
+      </div>
+      <label className="label" htmlFor="paycode">Add someone with their payment code</label>
+      <div className="row">
+        <input id="paycode" className="input grow" placeholder="safeorbit:pay?to=..." value={code} onChange={(e) => setCode(e.target.value)} />
+        <button type="button" className="btn btn-ghost" style={{ width: "auto" }} onClick={addCode}>Add</button>
+      </div>
+      <details>
+        <summary>Advanced / Technical details</summary>
+        <div className="stack" style={{ gap: 8, marginTop: 8 }}>
+          <input className="input" placeholder="Name, e.g. Water Company" value={advName} onChange={(e) => setAdvName(e.target.value)} />
+          <input className="input mono" placeholder="Stellar address (G... or C...)" value={advAddr} onChange={(e) => setAdvAddr(e.target.value)} />
+          <button type="button" className="btn btn-ghost" onClick={addAdvanced}><Icon name="plus" /> Add by address</button>
         </div>
-      ))}
-      <button className="btn btn-ghost" onClick={() => setContacts([...contacts, { name: "", address: "" }])}>
-        <Icon name="plus" /> Add a contact
-      </button>
-      <button className="btn btn-primary" onClick={make}>
-        Create invite link
+      </details>
+      <ErrorBox error={error} />
+      <button className="btn btn-primary" disabled={busy} onClick={make}>
+        {busy ? "Creating..." : "Create invite link"}
       </button>
       {link && (
-        <div className="stack">
-          <div className="mono small">{link.slice(0, 80)}...</div>
-          <div className="small muted">One-time link, expires in 48 hours. It contains no secrets.</div>
+        <div className="stack link-ready">
+          <div className="row" style={{ fontWeight: 800 }}>
+            <Icon name="check" /> One-time invite link ready
+          </div>
+          <div className="small muted">Expires in 48 hours. It contains no secrets and cannot be edited.</div>
           <button className="btn btn-ghost" onClick={() => navigator.clipboard?.writeText(link)}>
             Copy link
           </button>
-          <div className="row">
+          <div className="share-row">
             <a className="btn btn-ghost" href={`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("Your SafeOrbit wallet")}`} target="_blank" rel="noreferrer">Telegram</a>
             <a className="btn btn-ghost" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">WhatsApp</a>
             <a className="btn btn-ghost" href={`sms:?&body=${encodeURIComponent(text)}`}>SMS</a>
           </div>
+          <details>
+            <summary>Show the full link</summary>
+            <div className="mono" data-testid="invite-link">{link}</div>
+          </details>
         </div>
       )}
     </div>
