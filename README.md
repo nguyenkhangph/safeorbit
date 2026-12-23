@@ -14,7 +14,7 @@ Built for **Stellar Hacks: Full Orbit** on OpenZeppelin Stellar Smart Account **
 
 **Live app (Stellar testnet): <https://safeorbit-lyart.vercel.app>**.
 
-- **Fastest path for judges:** press **Try Live Demo (60s)** on the home page (`/demo`). One browser plays both Mom and her Guardian Anna and runs the 4 core scenarios as real testnet transactions: trusted send, scam blocked (`5011`), over-limit then Guardian co-sign (`3221` then Rule 2), and emergency PIN freeze (`5001`) with alert and unlock. Afterwards `/home` and `/guardian` open that same wallet (demo PINs 1234 / 9876).
+- **Fastest path for judges:** press **Try the Live Demo** (about 90 seconds of real testnet transactions) on the home page (`/demo`). One browser plays both Mom and her Guardian Anna and runs the 4 core scenarios as real testnet transactions: trusted send, scam blocked (`5011`), over-limit then Guardian co-sign (`3221` then Rule 2), and emergency PIN freeze (`5001`) with alert and unlock. Afterwards `/home` and `/guardian` open that same wallet (demo PINs 1234 / 9876).
 - **Proof page:** `/proof` lists the 4 policy contract IDs, the demo smart account and links to the recorded transactions, all read from `deployments.json`.
 - **Two-phone path:** open `/guardian`, create an invite, open the link on another phone, pick a PIN and an emergency PIN, then send money. Type the emergency PIN when sending to test the Duress PIN.
 

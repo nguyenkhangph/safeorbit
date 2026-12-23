@@ -39,7 +39,7 @@ export default function Landing() {
         <div className="feature"><span className="ico-tile"><Icon name="lock" size={20} /></span> A secret PIN locks everything</div>
       </div>
       <Link className="btn btn-primary demo-cta" href="/demo">
-        <Icon name="send" /> Try Live Demo (60s)
+        <Icon name="send" /> Try the Live Demo (about 90 seconds)
       </Link>
       <div className="stack">
         {hasWallet && (
