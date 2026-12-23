@@ -6,6 +6,7 @@ import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import { calls, makePinRecord, usd, RULE, USDC_UNIT } from "@safeorbit/core";
 import { Icon, Orbi, Spinner, TopBar } from "@/components/ui";
 import { api, CallFailed, completeCosign, config, explorer, prepareCosign, sendCall } from "@/lib/client/api";
+import { createWalletFromInvite } from "@/lib/client/createWallet";
 import { device } from "@/lib/client/device";
 
 /*
@@ -54,6 +55,7 @@ export default function Demo() {
   const [setup, setSetup] = useState<{ status: Status; lines: Line[] }>({ status: "idle", lines: [] });
   const [items, setItems] = useState<Scenario[]>(SCENARIOS.map((s) => ({ ...s, status: "idle", lines: [] })));
   const [hadWallet, setHadWallet] = useState(false);
+  const [progressLine, setProgressLine] = useState<string | null>(null);
   const started = useRef(0);
   const [elapsed, setElapsed] = useState<number | null>(null);
 
@@ -97,13 +99,10 @@ export default function Demo() {
       // Parent wallet in one transaction.
       const parent = Keypair.random();
       const duress = Keypair.random();
-      await api("/api/onboard", { kind: "duress", publicKey: duress.publicKey(), token: inv.token });
-      const w = await api<{ account: string; createTx: string; mintTx?: string }>("/api/wallet", {
-        token: inv.token,
-        parentKey: Buffer.from(parent.rawPublicKey()).toString("hex"),
-        duress: duress.publicKey(),
-        parentName: "Mom",
-      });
+      const w = await createWalletFromInvite({ token: inv.token, parent, duress, parentName: "Mom" }, (p) =>
+        setProgressLine(p.done < p.total ? `Network busy: adding safety rules one by one (${p.done} of ${p.total})` : "Checking the wallet"),
+      );
+      setProgressLine(null);
       device.setParent({
         account: w.account,
         parentSecret: parent.secret(),
@@ -115,11 +114,16 @@ export default function Demo() {
         dailyLimitUsd: DEMO_LIMIT_USD,
         receipts: [{ at: new Date().toISOString(), kind: "contact", name: "Wallet created", hash: w.createTx }],
       });
-      setupLog({ text: "Mom's smart account deployed with 4 rules and $450 test money", hash: w.createTx, good: true });
+      setupLog({
+        text: `Mom's smart account deployed with 4 rules${w.mintTx ? " and $450 test money" : ""}${w.mode === "split" ? " (split setup during a fee spike, verified on-chain)" : ""}`,
+        hash: w.createTx,
+        good: true,
+      });
       setSession({ account: w.account, parentSecret: parent.secret(), duressSecret: duress.secret(), guardianSecret: gk.secret(), electric, scammer: c.demoScammer });
       setSetup((s) => ({ ...s, status: "ok" }));
     } catch (e) {
-      setupLog({ text: e instanceof CallFailed ? `${e.info.title}: ${e.info.detail}` : String((e as Error).message ?? e), good: false });
+      setProgressLine(null);
+      setupLog({ text: e instanceof CallFailed ? `${e.info.title}. ${e.info.detail}` : "Setup did not finish. Please try again.", good: false });
       setSetup((s) => ({ ...s, status: "fail" }));
     }
   };
@@ -220,8 +224,9 @@ export default function Demo() {
           </>
         )}
         {setup.status === "running" && <Spinner label="Creating real testnet accounts" />}
+        {progressLine && <p className="small" aria-live="polite">{progressLine}</p>}
         <Lines lines={setup.lines} />
-        {setup.status === "fail" && <button className="btn btn-ghost" onClick={start}>Try again</button>}
+        {setup.status === "fail" && <button className="btn btn-primary" onClick={start}>Try again</button>}
       </section>
 
       {items.map((it) => (

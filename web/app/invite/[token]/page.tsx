@@ -1,14 +1,15 @@
 "use client";
 import "@/lib/client/polyfill";
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Keypair } from "@stellar/stellar-sdk";
 import { makePinRecord, usd, USDC_UNIT } from "@safeorbit/core";
 import { Banner, ErrorBox, Icon, Orbi, PinPad, Spinner, TopBar } from "@/components/ui";
 import { api, CallFailed, type ApiError } from "@/lib/client/api";
+import { createWalletFromInvite, type Progress } from "@/lib/client/createWallet";
 import { device } from "@/lib/client/device";
 
-type Step = "welcome" | "pin" | "duress" | "creating" | "done";
+type Step = "welcome" | "pin" | "duress" | "creating" | "busy" | "done";
 
 interface PublicInvite {
   guardianName: string;
@@ -34,6 +35,9 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
   const [name, setName] = useState("");
   const [pin, setPin] = useState("");
   const [error, setError] = useState<ApiError | null>(null);
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const [lastDuress, setLastDuress] = useState("");
+  const keys = useRef<{ parent: Keypair; duress: Keypair } | null>(null);
   const [took, setTook] = useState<number | null>(null);
 
   if (!invite) return <Spinner label="Checking your invite" />;
@@ -54,20 +58,15 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
   const create = async (duressPin: string) => {
     setStep("creating");
     setError(null);
+    setProgress(null);
+    setLastDuress(duressPin);
     const t0 = performance.now();
     try {
       const pins = await makePinRecord(pin, duressPin);
-      const parent = Keypair.random();
-      const duress = Keypair.random();
-      // The duress key is a freeze-only identity; the server creates it on
-      // testnet (sponsored) so it can authorize `freeze` later.
-      await api("/api/onboard", { kind: "duress", publicKey: duress.publicKey(), token });
-      const r = await api<{ account: string; createTx: string }>("/api/wallet", {
-        token,
-        parentKey: Buffer.from(parent.rawPublicKey()).toString("hex"),
-        duress: duress.publicKey(),
-        parentName: name || "Mom",
-      });
+      // Same keys on "Try again": nothing is half-created twice.
+      keys.current ??= { parent: Keypair.random(), duress: Keypair.random() };
+      const { parent, duress } = keys.current;
+      const r = await createWalletFromInvite({ token, parent, duress, parentName: name || "Mom" }, setProgress);
       device.setParent({
         account: r.account,
         parentSecret: parent.secret(),
@@ -83,10 +82,11 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
       setTook(Math.round((performance.now() - t0) / 1000));
       setStep("done");
     } catch (e) {
-      const info = e instanceof CallFailed ? e.info : { code: null, title: "Could not create the wallet", detail: String(e) };
+      const info = e instanceof CallFailed ? e.info : { code: null, title: "Could not create the wallet", detail: "Please try again." };
       if (info.status === 409 || info.status === 410) setInvite({ err: info });
       setError(info);
-      setStep("welcome");
+      // A busy network keeps the PINs: one tap retries the whole setup.
+      setStep(info.status === 503 ? "busy" : "welcome");
     }
   };
 
@@ -147,10 +147,32 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
         </div>
       )}
       {step === "creating" && (
-        <div className="card stack center">
+        <div className="card stack center" aria-live="polite">
           <Spinner />
           <h2>Creating your wallet...</h2>
-          <p className="muted small">This takes a few seconds.</p>
+          {progress ? (
+            <>
+              <p className="small">The network is busy, so we are adding your safety rules one by one.</p>
+              <div className="meter" role="progressbar" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done}>
+                <span style={{ width: `${Math.round((progress.done / Math.max(progress.total, 1)) * 100)}%` }} />
+              </div>
+              <p className="small muted">
+                {progress.label} ({progress.done} of {progress.total} done). Please keep this page open.
+              </p>
+            </>
+          ) : (
+            <p className="muted small">This takes a few seconds.</p>
+          )}
+        </div>
+      )}
+      {step === "busy" && (
+        <div className="card stack center" role="alert">
+          <Orbi mood="sleep" className="mascot-hero" size={120} />
+          <h1>{error?.title ?? "Network is busy right now"}</h1>
+          <p style={{ margin: "0 auto" }}>{error?.detail}</p>
+          <button className="btn btn-primary" onClick={() => create(lastDuress)}>
+            Try again
+          </button>
         </div>
       )}
       {step === "done" && (

@@ -7,12 +7,12 @@ import type { RelayConfig } from "@safeorbit/core/relay";
 import bundled from "../../../deployments.json";
 
 /** Repo root (web/ is one level down). */
-export const ROOT = resolve(process.cwd(), process.cwd().endsWith("web") ? ".." : ".");
+export const ROOT = resolve(/*turbopackIgnore: true*/ process.cwd(), process.cwd().endsWith("web") ? ".." : ".");
 
 function loadDotEnv() {
   for (const f of [join(ROOT, ".env"), join(ROOT, ".env.local")]) {
-    if (!existsSync(f)) continue;
-    for (const line of readFileSync(f, "utf8").split("\n")) {
+    if (!existsSync(/*turbopackIgnore: true*/ f)) continue;
+    for (const line of readFileSync(/*turbopackIgnore: true*/ f, "utf8").split("\n")) {
       const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
       if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
     }
@@ -27,7 +27,7 @@ interface KeyStore {
 
 function keys(): KeyStore {
   const f = join(ROOT, ".safeorbit/keys.json");
-  return existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {};
+  return existsSync(/*turbopackIgnore: true*/ f) ? JSON.parse(readFileSync(/*turbopackIgnore: true*/ f, "utf8")) : {};
 }
 
 /**
@@ -37,7 +37,7 @@ function keys(): KeyStore {
 export function deployments(): Deployments {
   if (process.env.SAFEORBIT_DEPLOYMENTS_JSON) return JSON.parse(process.env.SAFEORBIT_DEPLOYMENTS_JSON);
   const f = join(ROOT, "deployments.json");
-  if (existsSync(f)) return JSON.parse(readFileSync(f, "utf8"));
+  if (existsSync(/*turbopackIgnore: true*/ f)) return JSON.parse(readFileSync(/*turbopackIgnore: true*/ f, "utf8"));
   return bundled as unknown as Deployments;
 }
 

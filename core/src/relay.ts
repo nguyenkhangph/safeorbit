@@ -24,7 +24,7 @@ import {
   PluginExecutionError,
   PluginTransportError,
 } from "@openzeppelin/relayer-plugin-channels";
-import { SafeOrbitError } from "./errors";
+import { isFeeOverflow, NetworkCongestedError, SafeOrbitError, UINT32_MAX } from "./errors";
 import type { Chain } from "./rpc";
 
 export interface RelayConfig {
@@ -48,6 +48,48 @@ export interface Submitted {
 }
 
 const FALLBACK_CODES = new Set(["FEE_LIMIT_EXCEEDED", "POOL_CAPACITY", "INVALID_TIME_BOUNDS"]);
+
+/**
+ * Inclusion fee per operation (stroops). Testnet surge pricing is normally
+ * 100-200; 100,000 leaves ample headroom without wasting the uint32 budget.
+ */
+export const BASE_FEE = "100000";
+
+/** Refuse to assemble once the total fee would exceed 95% of uint32 max. */
+export const FEE_SAFETY_CAP = (UINT32_MAX * 95n) / 100n;
+
+/** Throws NetworkCongestedError if inclusion + resource fee will not fit. */
+export function assertFeeFits(baseFee: string | number | bigint, minResourceFee: string | number | bigint) {
+  const total = BigInt(baseFee) + BigInt(minResourceFee);
+  if (total > FEE_SAFETY_CAP) {
+    throw new NetworkCongestedError(`transaction fee ${total} stroops exceeds the safe cap ${FEE_SAFETY_CAP}`, total);
+  }
+  return total;
+}
+
+/** Transient RPC failures worth retrying (never policy rejections). */
+export function isTransient(e: unknown): boolean {
+  if (e instanceof SafeOrbitError || e instanceof NetworkCongestedError) return false;
+  const msg = e instanceof Error ? e.message : String(e);
+  return /TIMEOUT|ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|fetch failed|socket hang up|TRY_AGAIN_LATER|\b(429|502|503|504)\b|Service Unavailable|Bad Gateway/i.test(msg);
+}
+
+/** Bounded retry with short backoff (400 ms, 1.2 s) for transient errors only. */
+export async function withRetry<T>(what: string, fn: () => Promise<T>, attempts = 3, log?: (m: string) => void): Promise<T> {
+  let last: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      last = e;
+      if (!isTransient(e) || i === attempts - 1) break;
+      log?.(`${what}: transient error (${(e as Error).message?.slice(0, 80)}), retrying`);
+      await new Promise((r) => setTimeout(r, 400 * 3 ** i));
+    }
+  }
+  if (isTransient(last)) throw new NetworkCongestedError(`${what} kept failing: ${(last as Error).message?.slice(0, 120)}`);
+  throw last;
+}
 
 function timeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -76,6 +118,7 @@ export async function waitForTx(server: rpc.Server, hash: string, maxMs = 60_000
 export async function submitSigned(cfg: RelayConfig, tx: Transaction, t0 = Date.now()): Promise<Submitted> {
   const { server } = cfg.chain;
   const sent = await server.sendTransaction(tx);
+  if (sent.status === "TRY_AGAIN_LATER") throw new NetworkCongestedError("the network asked us to try again later");
   if (sent.status === "ERROR") {
     throw new SafeOrbitError(`sendTransaction ERROR: ${sent.errorResult ? sent.errorResult.toXDR("base64") : "unknown"}`);
   }
@@ -90,7 +133,15 @@ export async function submitSigned(cfg: RelayConfig, tx: Transaction, t0 = Date.
   };
 }
 
-/** Builds, simulates, assembles and submits `ops` from the fee payer. */
+/**
+ * Builds, simulates, assembles and submits `ops` from the fee payer.
+ *
+ * Fee-aware: the simulated resource fee plus the inclusion fee is checked
+ * against the uint32 limit BEFORE assembling, and any SDK overflow is turned
+ * into NetworkCongestedError, so callers can split the work or ask the user to
+ * retry. Simulation and "try again later" are retried briefly; a transaction
+ * that reached the network is never re-sent blindly.
+ */
 export async function submitFromFeePayer(
   cfg: RelayConfig,
   ops: xdr.Operation[],
@@ -98,18 +149,43 @@ export async function submitFromFeePayer(
 ): Promise<Submitted> {
   const t0 = Date.now();
   const { server, networkPassphrase } = cfg.chain;
-  const source = await server.getAccount(cfg.feePayer.publicKey());
-  let builder = new TransactionBuilder(source, { fee: "1000000", networkPassphrase }).setTimeout(30);
-  for (const op of ops) builder = builder.addOperation(op);
-  let tx = builder.build();
   const isSoroban = ops.some((o) => o.body.type === "invokeHostFunction");
-  if (isSoroban) {
-    const sim = await server.simulateTransaction(tx);
-    if (rpc.Api.isSimulationError(sim)) throw new SafeOrbitError(sim.error);
-    tx = rpc.assembleTransaction(tx, sim).build();
+  const once = async () => {
+    const source = await server.getAccount(cfg.feePayer.publicKey());
+    let builder = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase }).setTimeout(30);
+    for (const op of ops) builder = builder.addOperation(op);
+    let tx = builder.build();
+    if (isSoroban) {
+      const sim = await server.simulateTransaction(tx);
+      if (rpc.Api.isSimulationError(sim)) throw new SafeOrbitError(sim.error);
+      assertFeeFits(BASE_FEE, sim.minResourceFee);
+      try {
+        tx = rpc.assembleTransaction(tx, sim).build();
+      } catch (e) {
+        if (isFeeOverflow(e)) throw new NetworkCongestedError((e as Error).message);
+        throw e;
+      }
+    }
+    tx.sign(cfg.feePayer, ...extraSigners);
+    return tx;
+  };
+  let tx: Transaction;
+  try {
+    tx = await withRetry("build and simulate", once, 3, cfg.log);
+  } catch (e) {
+    if (isFeeOverflow(e) && !(e instanceof NetworkCongestedError)) throw new NetworkCongestedError((e as Error).message);
+    throw e;
   }
-  tx.sign(cfg.feePayer, ...extraSigners);
-  return submitSigned(cfg, tx, t0);
+  try {
+    return await submitSigned(cfg, tx, t0);
+  } catch (e) {
+    // TRY_AGAIN_LATER means the network did not accept it: one fresh attempt.
+    if (e instanceof NetworkCongestedError && /try again later/.test(e.message)) {
+      await new Promise((r) => setTimeout(r, 1500));
+      return submitSigned(cfg, await withRetry("rebuild", once, 2, cfg.log), t0);
+    }
+    throw e;
+  }
 }
 
 async function viaChannels(cfg: RelayConfig, func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]) {

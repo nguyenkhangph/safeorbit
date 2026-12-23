@@ -6,6 +6,9 @@ import "@fontsource/bricolage-grotesque/800.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://safeorbit-lyart.vercel.app",
+  ),
   title: "SafeOrbit - Your money only orbits people you trust",
   description: "A family smart wallet on Stellar that protects parents from transfer scams and coercion.",
   openGraph: {

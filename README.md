@@ -143,6 +143,15 @@ CI (`.github/workflows/ci.yml`) runs `cargo fmt --check`, `cargo clippy --all-ta
 | T13 | Someone edits an invite link (higher limit, swapped contacts or Guardian) | The invite lives on the server; the link only carries `<id>.<HMAC-SHA256>` (`INVITE_SIGNING_SECRET`). Edited links get `403`, reused links `409` before any PIN screen or account is created, expired links `410`. | `api/invites`, `api/wallet`, `api/onboard` | web smoke "tampered invite", "one-time" |
 | T14 | A stranger reads or changes a Guardian approval | Requests are signed with the device key (Ed25519 over `METHOD|PATH|timestamp`, 5 min window). Only the wallet's Guardian receives the co-sign payload or can change a status or resolve an alert; only the Parent's key can file a request. | `lib/server/auth.ts` | web smoke "401", "no co-sign payload" |
 
+### Fee spikes (Soroban resource fees)
+
+Testnet resource fees occasionally spike far above normal (seen in production: the wallet transaction needed 8,821,478,461 stroops, above the 4,294,967,295 a single Stellar transaction can carry).
+
+- `core/src/relay.ts` checks the simulated resource fee before assembling (`assertFeeFits`, 95% of uint32 max), uses a 100,000-stroop inclusion fee, retries transient RPC errors briefly, and turns any overflow into a typed `NetworkCongestedError`.
+- `POST /api/wallet` keeps the fast one-transaction wallet. If it does not fit, it deploys the minimal wallet (Rule 0 = Parent only) and answers `202 mode: "split"`. The **Parent's phone** then signs 9 small setup steps through `/api/wallet/setup` (rules 1-3 with their policies in the same order, then the Guardian added to Rule 0 **last**). `finish` reads the layout back from the chain; only an exact match is saved and funded.
+- Why the Parent signs: OZ requires every Rule 0 signer to approve admin calls, so no server key could build the wallet and step away without weakening Rule 0. No extra key ever exists in either path.
+- If even the minimal wallet cannot fit, or a step fails, the invite is released and the API answers **HTTP 503** "Network is busy right now". The invite and demo pages show a **Try again** button (same link, same PINs). An unfinished split setup is also released automatically after 15 minutes.
+
 **Known limits** (honest):
 
 - **The Guardian and the Parent together are fully trusted.** With both signatures, Rule 0 can do anything. This is the intended recovery path.
@@ -159,6 +168,7 @@ CI (`.github/workflows/ci.yml`) runs `cargo fmt --check`, `cargo clippy --all-ta
 |---|---|
 | 4 custom policies on OZ Smart Account v0.8.0, deployed on testnet | **Real**: `pnpm verify` |
 | Wallet creation in one transaction (all rules, Guardian added last) | **Real**: tx in `DEPLOYMENTS.md` |
+| Fee-spike fallback (split wallet setup) | **Real** on testnet (`pnpm tsx scripts/split-setup.ts`: 10 transactions, layout read back, then a Parent payment). It triggers automatically when the one-transaction wallet would exceed the uint32 fee limit. The spike itself is simulated in tests (`SAFEORBIT_SIMULATE_FEE_SPIKE`); testnet fees were normal while we tested (deploy simulation: ~8.2M stroops). |
 | Trusted transfer, scam block, cooling-down, fast-track, duress freeze, Guardian unfreeze, co-sign | **Real** testnet transactions and rejections (`pnpm e2e`, `pnpm web-smoke`) |
 | OZ `spending_limit`, `simple_threshold`, Ed25519 verifier | **Real**: OpenZeppelin's v0.8.0 testnet contracts |
 | USDC | **Test USDC issued by SafeOrbit** on testnet (asset code `USDC`, own issuer, in-app faucet). This was chosen to avoid depending on the Circle faucet. `pnpm deploy --usdc=circle` switches to Circle's testnet USDC. |

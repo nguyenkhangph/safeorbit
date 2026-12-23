@@ -1,18 +1,10 @@
 import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
+import { HttpError } from "./errorBody";
 import { feePayer } from "./env";
 
-/** An error with an HTTP status and a calm, specific title for the UI. */
-export class HttpError extends Error {
-  constructor(
-    public readonly status: number,
-    public readonly title: string,
-    detail: string,
-  ) {
-    super(detail);
-  }
-}
+export { HttpError };
 
 /*
  * Signed requests.

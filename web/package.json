@@ -7,7 +7,8 @@
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start -p 3000",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "test": "node --import tsx --test lib/server/*.test.ts"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^5.3.1",
@@ -30,6 +31,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@types/three": "^0.187.0",
+    "tsx": "^4.23.16",
     "typescript": "^5.7.0"
   }
 }

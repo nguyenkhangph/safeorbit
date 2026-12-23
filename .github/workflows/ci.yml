@@ -40,6 +40,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:core
+      - run: pnpm test:web
       - run: pnpm -r typecheck
       - name: next build
         run: pnpm build:web

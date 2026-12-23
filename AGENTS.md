@@ -19,7 +19,9 @@ pnpm demo --no-web   # same, without starting the web app
 | Contracts and txs in DEPLOYMENTS.md exist on testnet | `pnpm verify` | `N/N checks passed (100% PASS)`, exit 0 |
 | 21-case test matrix + extras | `pnpm test:contracts` | all `test result: ok` |
 | clippy clean | `pnpm lint:contracts` | no warnings |
-| TS signer == Rust types | `pnpm test:core` | `# fail 0` |
+| TS signer == Rust types, fee-spike fallback | `pnpm test:core` | `# fail 0` |
+| `POST /api/wallet` fee spike: split (202), busy (503 + invite released) | `pnpm test:web` | `# fail 0` |
+| Split wallet setup works on testnet | `pnpm tsx scripts/split-setup.ts` | `wallet created in split mode ... layout verified`, then a Parent payment |
 | Live scenarios (no UI) | `pnpm e2e` | 6 scenarios, tx hashes, codes 5011 5021 5031 5001 5003 3002 3221 3202 |
 | Web flows + API security (signed invites, 409 reuse, 403 tampered, guarded approvals) | `pnpm dev` then `pnpm web-smoke` | `Web smoke: all PASS` |
 
@@ -29,7 +31,8 @@ pnpm demo --no-web   # same, without starting the web app
   Tests live in `contracts/test-utils/tests/`, named `cNN_*` after the spec matrix.
 - `core/src/` shared TS: `scval.ts` (XDR encoders), `auth.ts` (smart-account
   signing via the SDK's `authorizeEntry`), `flow.ts` (prepare -> sign -> check
-  -> relay), `relay.ts` (OZ Channels + fee-payer fallback), `wallet.ts` (rule
+  -> relay), `relay.ts` (OZ Channels + fee-payer fallback, uint32 fee guard),
+  `setup.ts` (one-transaction wallet or Parent-signed split setup during fee spikes), `wallet.ts` (rule
   layout + calls), `errors.ts` (codes -> plain English).
 - `scripts/` CLI entry points (see package.json).
 - `web/` Next.js app; API routes in `web/app/api/*` only prepare and relay.

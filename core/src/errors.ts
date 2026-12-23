@@ -71,3 +71,35 @@ export class SafeOrbitError extends Error {
     return this.code !== null ? ERROR_TEXT[this.code] : undefined;
   }
 }
+
+// ---- network congestion -----------------------------------------------------
+
+/** A Stellar transaction's total fee must fit in a uint32 (stroops). */
+export const UINT32_MAX = 4_294_967_295n;
+
+/** Plain-English copy shown when testnet fees spike. */
+export const NETWORK_BUSY = {
+  title: "Network is busy right now",
+  detail: "Stellar testnet is experiencing a brief traffic spike. Your invite link is still valid — please tap Try again in a moment.",
+} as const;
+
+/**
+ * The network asked for more fee than a single transaction can carry
+ * (resource fee spike), or stayed unavailable after bounded retries.
+ * Callers may split the work into smaller transactions or ask the user to retry.
+ */
+export class NetworkCongestedError extends Error {
+  readonly feeStroops?: bigint;
+  constructor(reason: string, feeStroops?: bigint) {
+    super(`Network congested: ${reason}`);
+    this.name = "NetworkCongestedError";
+    this.feeStroops = feeStroops;
+  }
+}
+
+/** True for our typed error and for the SDK's uint32 fee overflow message. */
+export function isFeeOverflow(e: unknown): boolean {
+  if (e instanceof NetworkCongestedError) return true;
+  const msg = e instanceof Error ? e.message : typeof e === "string" ? e : "";
+  return /exceeds the maximum uint32 value/i.test(msg);
+}

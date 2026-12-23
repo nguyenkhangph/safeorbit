@@ -113,6 +113,9 @@ importers:
       '@types/three':
         specifier: ^0.187.0
         version: 0.187.0
+      tsx:
+        specifier: ^4.23.16
+        version: 4.23.16
       typescript:
         specifier: ^5.7.0
         version: 5.9.3

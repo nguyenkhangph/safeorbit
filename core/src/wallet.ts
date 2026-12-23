@@ -56,26 +56,10 @@ const rule = (name: string, target: string, signers: SignerSpec[], policies: xdr
  * to Rule 0 last (`late_admin`).
  */
 export function constructorArgs(w: WalletSpec): xdr.ScVal[] {
-  const p = w.policies;
   if (new TextEncoder().encode("daily-spend").length > 20) throw new Error("rule name too long");
-  const freeze = freezeParams(w.guardian, w.duress);
-  const allow = allowlistParams(w.guardian, w.payeeDelayLedgers, w.contacts);
   return [
     vec([signer(w.parent)]),
-    vec([
-      rule("daily-spend", p.usdc, [w.parent], [
-        policy(p.freeze, freeze),
-        policy(p.allowlist, allow),
-        policy(p.timelock, timelockParams(p.allowlist, w.guardian)),
-        policy(p.spendingLimit, spendingLimitParams(w.dailyLimit, w.periodLedgers)),
-      ]),
-      rule("co-sign", p.usdc, [w.parent, w.guardianSigner], [
-        policy(p.freeze, freeze),
-        policy(p.allowlist, allow),
-        policy(p.threshold, thresholdParams(2)),
-      ]),
-      rule("contacts", p.allowlist, [w.parent], [policy(p.guard, none())]),
-    ]),
+    vec(walletRules(w).map((r) => rule(r.name, r.target, r.signers, r.policies.map((x) => policy(x.address, x.params))))),
     vec([signer(w.guardianSigner)]),
   ];
 }
@@ -92,6 +76,111 @@ export function contractIdFor(deployer: string, salt: Buffer, networkPassphrase:
   );
   return StrKey.encodeContract(hash(preimage.toXDR()));
 }
+
+/** One rule of the wallet: name, target contract, signers, policies in order. */
+export interface RulePlan {
+  name: string;
+  target: string;
+  signers: SignerSpec[];
+  policies: Array<{ address: string; params: xdr.ScVal }>;
+}
+
+/** Rules 1..3 exactly as the constructor creates them (spec section 3). */
+export function walletRules(w: WalletSpec): RulePlan[] {
+  const p = w.policies;
+  const freeze = freezeParams(w.guardian, w.duress);
+  const allow = allowlistParams(w.guardian, w.payeeDelayLedgers, w.contacts);
+  return [
+    {
+      name: "daily-spend",
+      target: p.usdc,
+      signers: [w.parent],
+      policies: [
+        { address: p.freeze, params: freeze },
+        { address: p.allowlist, params: allow },
+        { address: p.timelock, params: timelockParams(p.allowlist, w.guardian) },
+        { address: p.spendingLimit, params: spendingLimitParams(w.dailyLimit, w.periodLedgers) },
+      ],
+    },
+    {
+      name: "co-sign",
+      target: p.usdc,
+      signers: [w.parent, w.guardianSigner],
+      policies: [
+        { address: p.freeze, params: freeze },
+        { address: p.allowlist, params: allow },
+        { address: p.threshold, params: thresholdParams(2) },
+      ],
+    },
+    { name: "contacts", target: p.allowlist, signers: [w.parent], policies: [{ address: p.guard, params: none() }] },
+  ];
+}
+
+const map1 = (key: xdr.ScVal, val: xdr.ScVal) => xdr.ScVal.scvMap([new xdr.ScMapEntry({ key, val })]);
+
+/*
+ * Fallback for Soroban fee spikes (split setup).
+ *
+ * OZ requires EVERY Rule 0 signer to authorize admin calls (Rule 0 has no
+ * policies), so no server key can build the wallet and step away safely.
+ * Instead the wallet is deployed exactly like the constructor path starts:
+ * Rule 0 = [Parent]. The Parent's own device then signs each small admin call
+ * (rules 1-3 and their policies, in order) and finally adds the Guardian to
+ * Rule 0 LAST. The result is identical to the single-transaction constructor.
+ */
+export function minimalConstructorArgs(w: WalletSpec): xdr.ScVal[] {
+  return [vec([signer(w.parent)]), vec([]), vec([])];
+}
+
+export function deployMinimalWalletOp(deployer: string, accountWasmHash: string, salt: Buffer, w: WalletSpec) {
+  return Operation.createCustomContract({
+    address: new Address(deployer),
+    wasmHash: Buffer.from(accountWasmHash, "hex"),
+    salt,
+    constructorArgs: minimalConstructorArgs(w),
+  });
+}
+
+export interface SetupStep {
+  label: string;
+  call: Call;
+}
+
+/** Admin calls after the minimal deploy, in order; each is signed by the Parent on Rule 0. */
+export function splitSetupSteps(account: string, w: WalletSpec): SetupStep[] {
+  const steps: SetupStep[] = [];
+  walletRules(w).forEach((r, i) => {
+    const ruleId = i + 1;
+    const [first, ...rest] = r.policies;
+    steps.push({
+      label: `Adding safety rule ${ruleId} of 3`,
+      call: {
+        contract: account,
+        method: "add_context_rule",
+        args: [
+          ruleType({ kind: "CallContract", contract: r.target }),
+          xdr.ScVal.scvString(r.name),
+          none(),
+          vec(r.signers.map(signer)),
+          first ? map1(addr(first.address), first.params) : xdr.ScVal.scvMap([]),
+        ],
+      },
+    });
+    rest.forEach((pol) =>
+      steps.push({
+        label: `Adding protection to rule ${ruleId}`,
+        call: { contract: account, method: "add_policy", args: [u32(ruleId), addr(pol.address), pol.params] },
+      }),
+    );
+  });
+  steps.push({ label: "Adding your Guardian", call: { contract: account, method: "add_signer", args: [u32(0), signer(w.guardianSigner)] } });
+  return steps;
+}
+
+export const accountViews = {
+  rule: (account: string, id: number): Call => ({ contract: account, method: "get_context_rule", args: [u32(id)] }),
+  rulesCount: (account: string): Call => ({ contract: account, method: "get_context_rules_count", args: [] }),
+};
 
 export function deployWalletOp(deployer: string, accountWasmHash: string, salt: Buffer, w: WalletSpec) {
   return Operation.createCustomContract({

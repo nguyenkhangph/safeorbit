@@ -24,6 +24,18 @@ export interface InviteRecord {
   expiresAt: number;
   usedAt?: string;
   wallet?: string;
+  /** Split setup in progress (fee spike fallback): the Parent's phone is adding the rules. */
+  pending?: PendingSetup;
+  finalizedAt?: string;
+}
+
+export interface PendingSetup {
+  account: string;
+  parentKey: string;
+  duress: string;
+  parentName: string;
+  createTx: string;
+  startedAt: string;
 }
 
 export interface WalletRecord {
@@ -136,10 +148,32 @@ export const store = {
     });
     return ok;
   },
+  /** Makes the invite usable again (nothing usable was created). */
   releaseInvite: (id: string) =>
     mutate((d) => {
       const i = d.invites.find((x) => x.id === id);
-      if (i && !i.wallet) delete i.usedAt;
+      if (i && !i.finalizedAt) {
+        delete i.usedAt;
+        delete i.wallet;
+        delete i.pending;
+      }
+    }),
+  setPending: (id: string, pending: PendingSetup) =>
+    mutate((d) => {
+      const i = d.invites.find((x) => x.id === id);
+      if (i) {
+        i.pending = pending;
+        i.wallet = pending.account;
+      }
+    }),
+  finalizeInvite: (id: string, wallet: string) =>
+    mutate((d) => {
+      const i = d.invites.find((x) => x.id === id);
+      if (i) {
+        i.wallet = wallet;
+        i.finalizedAt = new Date().toISOString();
+        delete i.pending;
+      }
     }),
   setInviteWallet: (id: string, wallet: string) =>
     mutate((d) => {
